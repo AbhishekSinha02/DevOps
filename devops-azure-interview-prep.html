@@ -1,0 +1,1431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DevOps Azure Interview Prep</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Syne:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0e1a;
+    --surface: #111827;
+    --card: #1a2035;
+    --border: #2a3550;
+    --azure: #0078d4;
+    --azure-light: #50e6ff;
+    --terraform: #7b42bc;
+    --jenkins: #d33833;
+    --accent: #00d4aa;
+    --text: #e2e8f0;
+    --muted: #8892a4;
+    --warn: #f59e0b;
+    --success: #10b981;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Animated grid background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,120,212,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,120,212,0.04) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .hero {
+    position: relative;
+    z-index: 1;
+    text-align: center;
+    padding: 60px 20px 40px;
+    background: linear-gradient(180deg, rgba(0,120,212,0.12) 0%, transparent 100%);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .hero-badge {
+    display: inline-block;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--azure-light);
+    background: rgba(0,120,212,0.15);
+    border: 1px solid rgba(0,120,212,0.4);
+    padding: 6px 16px;
+    border-radius: 2px;
+    margin-bottom: 20px;
+  }
+
+  .hero h1 {
+    font-size: clamp(32px, 6vw, 64px);
+    font-weight: 800;
+    line-height: 1.1;
+    background: linear-gradient(135deg, #fff 30%, var(--azure-light) 70%, var(--azure) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 14px;
+  }
+
+  .hero p {
+    color: var(--muted);
+    font-size: 16px;
+    max-width: 560px;
+    margin: 0 auto 30px;
+    line-height: 1.6;
+  }
+
+  .tech-stack {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+  }
+
+  .tech-pill {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    padding: 5px 14px;
+    border-radius: 2px;
+    border: 1px solid;
+  }
+
+  .pill-azure { color: var(--azure-light); border-color: rgba(80,230,255,0.3); background: rgba(80,230,255,0.07); }
+  .pill-tf { color: #a78bfa; border-color: rgba(123,66,188,0.4); background: rgba(123,66,188,0.1); }
+  .pill-jenkins { color: #fca5a5; border-color: rgba(211,56,51,0.4); background: rgba(211,56,51,0.1); }
+  .pill-k8s { color: #93c5fd; border-color: rgba(59,130,246,0.4); background: rgba(59,130,246,0.1); }
+  .pill-docker { color: var(--accent); border-color: rgba(0,212,170,0.3); background: rgba(0,212,170,0.07); }
+
+  /* Navigation */
+  .nav {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(10,14,26,0.92);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    gap: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .nav::-webkit-scrollbar { display: none; }
+
+  .nav-btn {
+    flex-shrink: 0;
+    background: none;
+    border: none;
+    color: var(--muted);
+    font-family: 'Syne', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 14px 20px;
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+
+  .nav-btn:hover { color: var(--text); }
+  .nav-btn.active { color: var(--azure-light); border-bottom-color: var(--azure-light); }
+
+  /* Content */
+  .content {
+    position: relative;
+    z-index: 1;
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 40px 20px 80px;
+  }
+
+  .section { display: none; }
+  .section.active { display: block; }
+
+  .section-header {
+    margin-bottom: 32px;
+  }
+
+  .section-header h2 {
+    font-size: 28px;
+    font-weight: 800;
+    margin-bottom: 8px;
+  }
+
+  .section-header p {
+    color: var(--muted);
+    font-size: 14px;
+  }
+
+  /* Q&A Cards */
+  .qa-grid { display: flex; flex-direction: column; gap: 12px; }
+
+  .qa-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    overflow: hidden;
+    transition: border-color 0.2s;
+  }
+
+  .qa-card:hover { border-color: var(--azure); }
+
+  .qa-question {
+    padding: 18px 20px;
+    cursor: pointer;
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    user-select: none;
+  }
+
+  .qa-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--azure-light);
+    background: rgba(0,120,212,0.15);
+    border: 1px solid rgba(0,120,212,0.3);
+    padding: 2px 8px;
+    border-radius: 2px;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+
+  .qa-question h3 {
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.5;
+    flex: 1;
+  }
+
+  .qa-toggle {
+    font-size: 20px;
+    color: var(--muted);
+    flex-shrink: 0;
+    transition: transform 0.25s;
+    line-height: 1;
+  }
+
+  .qa-card.open .qa-toggle { transform: rotate(45deg); color: var(--azure-light); }
+
+  .qa-answer {
+    display: none;
+    padding: 0 20px 20px 52px;
+    font-size: 14px;
+    line-height: 1.8;
+    color: #b8c5d6;
+    border-top: 1px solid var(--border);
+    padding-top: 16px;
+  }
+
+  .qa-card.open .qa-answer { display: block; }
+
+  .qa-answer code {
+    font-family: 'JetBrains Mono', monospace;
+    background: rgba(0,120,212,0.1);
+    border: 1px solid rgba(0,120,212,0.2);
+    padding: 1px 6px;
+    border-radius: 2px;
+    font-size: 12px;
+    color: var(--azure-light);
+  }
+
+  .qa-answer pre {
+    background: #0d1117;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 16px;
+    margin: 12px 0;
+    overflow-x: auto;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    line-height: 1.7;
+    color: #c9d1d9;
+  }
+
+  .qa-answer ul {
+    padding-left: 20px;
+    margin: 8px 0;
+  }
+
+  .qa-answer li { margin: 6px 0; }
+
+  .difficulty {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    padding: 2px 8px;
+    border-radius: 2px;
+    flex-shrink: 0;
+    margin-top: 3px;
+  }
+
+  .diff-basic { background: rgba(16,185,129,0.15); color: var(--success); border: 1px solid rgba(16,185,129,0.3); }
+  .diff-mid { background: rgba(245,158,11,0.12); color: var(--warn); border: 1px solid rgba(245,158,11,0.3); }
+  .diff-senior { background: rgba(239,68,68,0.12); color: #f87171; border: 1px solid rgba(239,68,68,0.3); }
+
+  /* Cert Cards */
+  .cert-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+
+  .cert-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 24px;
+    transition: all 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .cert-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+  }
+
+  .cert-azure::before { background: linear-gradient(90deg, var(--azure), var(--azure-light)); }
+  .cert-hv::before { background: linear-gradient(90deg, var(--terraform), #a78bfa); }
+  .cert-docker::before { background: linear-gradient(90deg, var(--accent), #3b82f6); }
+
+  .cert-card:hover { border-color: var(--azure); transform: translateY(-2px); }
+
+  .cert-level {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 12px;
+  }
+
+  .cert-card h3 { font-size: 16px; font-weight: 800; margin-bottom: 8px; }
+
+  .cert-card p { font-size: 13px; color: var(--muted); line-height: 1.6; margin-bottom: 14px; }
+
+  .cert-meta {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .cert-tag {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    padding: 3px 10px;
+    border-radius: 2px;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid var(--border);
+    color: var(--muted);
+  }
+
+  .cert-priority {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    padding: 3px 10px;
+    border-radius: 2px;
+  }
+
+  .priority-high { background: rgba(0,212,170,0.12); color: var(--accent); border: 1px solid rgba(0,212,170,0.3); }
+  .priority-mid { background: rgba(245,158,11,0.12); color: var(--warn); border: 1px solid rgba(245,158,11,0.3); }
+
+  /* Roadmap / Cheatsheet */
+  .cheat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+
+  .cheat-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 22px;
+  }
+
+  .cheat-card h3 {
+    font-size: 14px;
+    font-weight: 700;
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .cheat-icon {
+    width: 28px; height: 28px;
+    border-radius: 4px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px;
+    flex-shrink: 0;
+  }
+
+  .icon-azure { background: rgba(0,120,212,0.2); }
+  .icon-tf { background: rgba(123,66,188,0.2); }
+  .icon-jenkins { background: rgba(211,56,51,0.2); }
+  .icon-k8s { background: rgba(59,130,246,0.2); }
+  .icon-docker { background: rgba(0,212,170,0.15); }
+  .icon-git { background: rgba(245,158,11,0.15); }
+
+  .cmd-list { list-style: none; }
+
+  .cmd-list li {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: #b8c5d6;
+    padding: 5px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+    display: flex;
+    gap: 8px;
+  }
+
+  .cmd-list li:last-child { border-bottom: none; }
+
+  .cmd-list li .cmd { color: var(--azure-light); flex-shrink: 0; }
+
+  /* Tips section */
+  .tips-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+
+  .tip-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 24px;
+  }
+
+  .tip-card h3 {
+    font-size: 15px;
+    font-weight: 700;
+    margin-bottom: 12px;
+    color: var(--accent);
+  }
+
+  .tip-card ul { padding-left: 18px; }
+
+  .tip-card li {
+    font-size: 13px;
+    color: var(--muted);
+    margin: 7px 0;
+    line-height: 1.6;
+  }
+
+  .alert {
+    background: rgba(245,158,11,0.08);
+    border: 1px solid rgba(245,158,11,0.3);
+    border-radius: 4px;
+    padding: 16px 20px;
+    margin-bottom: 24px;
+    font-size: 14px;
+    color: var(--warn);
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+  }
+
+  @media (max-width: 600px) {
+    .cert-grid, .cheat-grid, .tips-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <div class="hero-badge">// interview preparation kit</div>
+  <h1>DevOps Engineer<br>Azure Edition</h1>
+  <p>A complete interview prep guide covering Azure, Terraform, Jenkins, Kubernetes, Docker and high-value certifications.</p>
+  <div class="tech-stack">
+    <span class="tech-pill pill-azure">Azure</span>
+    <span class="tech-pill pill-tf">Terraform</span>
+    <span class="tech-pill pill-jenkins">Jenkins</span>
+    <span class="tech-pill pill-k8s">Kubernetes</span>
+    <span class="tech-pill pill-docker">Docker</span>
+  </div>
+</div>
+
+<nav class="nav">
+  <button class="nav-btn active" onclick="showSection('azure')">☁️ Azure</button>
+  <button class="nav-btn" onclick="showSection('terraform')">🏗️ Terraform</button>
+  <button class="nav-btn" onclick="showSection('jenkins')">⚙️ Jenkins / CI-CD</button>
+  <button class="nav-btn" onclick="showSection('containers')">🐳 Docker & K8s</button>
+  <button class="nav-btn" onclick="showSection('devops')">🔁 DevOps Concepts</button>
+  <button class="nav-btn" onclick="showSection('cheatsheet')">📋 Cheatsheet</button>
+  <button class="nav-btn" onclick="showSection('certs')">🏅 Certifications</button>
+  <button class="nav-btn" onclick="showSection('tips')">💡 Interview Tips</button>
+</nav>
+
+<div class="content">
+
+  <!-- AZURE SECTION -->
+  <div id="azure" class="section active">
+    <div class="section-header">
+      <h2>☁️ Azure DevOps Questions</h2>
+      <p>Core Azure infrastructure and DevOps service questions from basic to senior level</p>
+    </div>
+    <div class="qa-grid">
+
+      <div class="qa-card">
+        <div class="qa-question" onclick="toggleQA(this)">
+          <span class="qa-num">Q1</span>
+          <h3>What is Azure DevOps and what are its core services?</h3>
+          <span class="difficulty diff-basic">Basic</span>
+          <span class="qa-toggle">+</span>
+        </div>
+        <div class="qa-answer">
+          Azure DevOps is a cloud platform for end-to-end software development lifecycle management. Its five core services are:
+          <ul>
+            <li><strong>Azure Boards</strong> — Agile project tracking (backlogs, sprints, Kanban)</li>
+            <li><strong>Azure Repos</strong> — Git or TFVC version control repositories</li>
+            <li><strong>Azure Pipelines</strong> — CI/CD automation supporting any language and platform</li>
+            <li><strong>Azure Test Plans</strong> — Manual and exploratory testing tools</li>
+            <li><strong>Azure Artifacts</strong> — Package management (npm, NuGet, Maven, Python)</li>
+          </ul>
+          <em>Tip: Mention that Azure Pipelines integrates with GitHub, Jenkins, and external tools for hybrid setups.</em>
+        </div>
+      </div>
+
+      <div class="qa-card">
+        <div class="qa-question" onclick="toggleQA(this)">
+          <span class="qa-num">Q2</span>
+          <h3>Explain Azure Resource Manager (ARM) and how it differs from Bicep.</h3>
+          <span class="difficulty diff-basic">Basic</span>
+          <span class="qa-toggle">+</span>
+        </div>
+        <div class="qa-answer">
+          <strong>ARM</strong> is the deployment and management service for Azure. All resource operations (create, update, delete) go through the ARM API. ARM templates are JSON-based Infrastructure as Code files.
+          <br><br>
+          <strong>Bicep</strong> is a domain-specific language (DSL) that transpiles to ARM JSON. Key differences:
+          <ul>
+            <li>Bicep has simpler, cleaner syntax — no verbose JSON brackets</li>
+            <li>Bicep has better type safety and IDE support</li>
+            <li>Both ultimately deploy via the same ARM engine</li>
+            <li>Terraform is preferred over both in multi-cloud scenarios</li>
+          </ul>
+<pre>// Bicep example
+resource storageAccount 'Microsoft.Storage/storageAccounts@2021-02-01' = {
+  name: 'mystorageacct'
+  location: resourceGroup().location
+  sku: { name: 'Standard_LRS' }
+  kind: 'StorageV2'
+}</pre>
+        </div>
+      </div>
+
+      <div class="qa-card">
+        <div class="qa-question" onclick="toggleQA(this)">
+          <span class="qa-num">Q3</span>
+          <h3>What is the difference between Azure VNet peering and VPN Gateway?</h3>
+          <span class="difficulty diff-mid">Mid</span>
+          <span class="qa-toggle">+</span>
+        </div>
+        <div class="qa-answer">
+          <strong>VNet Peering:</strong> Low-latency, high-bandwidth direct connection between two Azure VNets using Microsoft backbone. No gateway required, traffic never leaves Azure. Supports global peering (cross-region).
+          <br><br>
+          <strong>VPN Gateway:</strong> Encrypted IPsec/IKE tunnel — used to connect Azure VNets to on-premises networks or across different subscriptions/tenants. Higher latency, bandwidth limited by gateway SKU.
+          <br><br>
+          <em>Rule of thumb: Use peering for Azure-to-Azure connectivity; use VPN Gateway for Azure-to-on-premises.</em>
+        </div>
+      </div>
+
+      <div class="qa-card">
+        <div class="qa-question" onclick="toggleQA(this)">
+          <span class="qa-num">Q4</span>
+          <h3>How does Azure Key Vault integrate with pipelines and applications?</h3>
+          <span class="difficulty diff-mid">Mid</span>
+          <span class="qa-toggle">+</span>
+        </div>
+        <div class="qa-answer">
+          Key Vault stores secrets, certificates, and encryption keys centrally. Integration patterns:
+          <ul>
+            <li><strong>Azure Pipelines</strong>: Use the <code>AzureKeyVault@2</code> task to pull secrets as pipeline variables</li>
+            <li><strong>Managed Identity</strong>: Apps authenticate to Key Vault without storing credentials — preferred approach</li>
+            <li><strong>App Service / AKS</strong>: Use Key Vault references in app settings or CSI driver for K8s secrets</li>
+            <li><strong>Terraform</strong>: Use <code>azurerm_key_vault_secret</code> data source to read secrets during plan/apply</li>
+          </ul>
+          Always enable soft delete and purge protection in production. Use RBAC-based access control over legacy access policies.
+        </div>
+      </div>
+
+      <div class="qa-card">
+        <div class="qa-question" onclick="toggleQA(this)">
+          <span class="qa-num">Q5</span>
+          <h3>Explain Azure Monitor, Log Analytics, and Application Insights — how do they relate?</h3>
+          <span class="difficulty diff-mid">Mid</span>
+          <span class="qa-toggle">+</span>
+        </div>
+        <div class="qa-answer">
+          Think of it as a hierarchy:
+          <ul>
+            <li><strong>Azure Monitor</strong> — Umbrella platform for all monitoring data (metrics + logs). Includes alerting and dashboards.</li>
+            <li><strong>Log Analytics Workspace</strong> — Backend store for log data; queried with KQL (Kusto Query Language). All logs feed here.</li>
+            <li><strong>Application Insights</strong> — APM tool for application-level telemetry (requests, exceptions, dependencies, custom events). Built on top of Log Analytics.</li>
+          </ul>
+          In practice: Infrastructure metrics → Azure Monitor. App performance → App Insights. Both store data in a Log Analytics workspace for unified querying with KQL.
+        </div>
+      </div>
+
+      <div class="qa-card">
+        <div class="qa-question" onclick="toggleQA(this)">
+          <span class="qa-num">Q6</span>
+          <h3>How would you implement blue-green or canary deployments in Azure?</h3>
+          <span class="difficulty diff-senior">Senior</span>
+          <span class="qa-toggle">+</span>
+        </div>
+        <div class="qa-answer">
+          <strong>App Service Deployment Slots (easiest):</strong>
+          <ul>
+            <li>Deploy new version to staging slot, run smoke tests, swap slots — near zero downtime</li>
+            <li>Supports traffic splitting (e.g., 10% to canary slot) for gradual rollout</li>
+          </ul>
+          <strong>AKS with Nginx Ingress / Istio:</strong>
+          <ul>
+            <li>Deploy two Deployments (v1, v2), control traffic split via ingress annotations or Istio VirtualService weights</li>
+            <li>Gradually shift traffic: 90/10 → 50/50 → 0/100</li>
+          </ul>
+          <strong>Azure Front Door / Traffic Manager:</strong>
+          <ul>
+            <li>Weighted routing rules to split traffic between two backend pools at DNS level</li>
+          </ul>
+          Always pair with feature flags (Azure App Configuration) for application-level control independent of infrastructure.
+        </div>
+      </div>
+
+      <div class="qa-card">
+        <div class="qa-question" onclick="toggleQA(this)">
+          <span class="qa-num">Q7</span>
+          <h3>What is Azure Managed Identity and why is it preferred over service principals with secrets?</h3>
+          <span class="difficulty diff-mid">Mid</span>
+          <span class="qa-toggle">+</span>
+        </div>
+        <div class="qa-answer">
+          <strong>Managed Identity</strong> provides an automatically managed identity in Azure AD for Azure resources — no credentials to store or rotate.
+          <ul>
+            <li><strong>System-assigned</strong>: Tied to a specific resource (e.g., VM). Deleted with the resource.</li>
+            <li><strong>User-assigned</strong>: Standalone identity shared across multiple resources. Useful for AKS workloads.</li>
+          </ul>
+          Why preferred:
+          <ul>
+            <li>No secret rotation needed — eliminates credential sprawl</li>
+            <li>Azure handles token refresh automatically</li>
+            <li>Aligns with zero-trust security model</li>
+            <li>Works seamlessly with Key Vault, Storage, Service Bus, SQL</li>
+          </ul>
+          Use service principal + secret only when Managed Identity isn't available (e.g., local dev, cross-tenant scenarios).
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- TERRAFORM SECTION -->
+  <div id="terraform" class="section">
+    <div class="section-header">
+      <h2>🏗️ Terraform Questions</h2>
+      <p>Infrastructure as Code with Terraform on Azure — from syntax to state management</p>
+    </div>
+    <div class="qa-grid">
+
+      <div class="qa-card">
+        <div class="qa-question" onclick="toggleQA(this)">
+          <span class="qa-num">Q1</span>
+          <h3>Explain Terraform state and why remote state is important in team environments.</h3>
+          <span class="difficulty diff-basic">Basic</span>
+          <span class="qa-toggle">+</span>
+        </div>
+        <div class="qa-answer">
+          Terraform state (<code>terraform.tfstate</code>) is the source of truth mapping real infrastructure to your configuration. Without it, Terraform cannot detect drift or plan changes.
+          <br><br>
+          <strong>Remote state (Azure Storage backend):</strong>
+<pre>terraform {
+  backend "azurerm" {
+    resource_group_name  = "tf-state-rg"
+    storage_account_name = "tfstateacct"
+    container_name       = "tfstate"
+    key                  = "prod.terraform.tfstate"
+  }
+}</pre>
+          Benefits:
+          <ul>
+            <li><strong>State locking</strong>: Uses blob leases to prevent concurrent applies (race conditions)</li>
+            <li><strong>Shared access</strong>: All team members and CI/CD pipelines use the same state</li>
+            <li><strong>Versioning</strong>: Storage blob versioning enables rollback</li>
+          </ul>
+          Never commit <code>.tfstate</code> files to Git — they contain sensitive data.
+        </div>
+      </div>
+
+      <div class="qa-card">
+        <div class="qa-question" onclick="toggleQA(this)">
+          <span class="qa-num">Q2</span>
+          <h3>What is the difference between terraform plan, apply, and destroy?</h3>
+          <span class="difficulty diff-basic">Basic</span>
+          <span class="qa-toggle">+</span>
+        </div>
+        <div class="qa-answer">
+          <ul>
+            <li><strong>terraform init</strong>: Downloads providers, configures backend</li>
+            <li><strong>terraform plan</strong>: Dry run — shows what changes will be made without applying them. Always run before apply.</li>
+            <li><strong>terraform apply</strong>: Executes the plan and makes infrastructure changes. Use <code>-auto-approve</code> in CI/CD only after saving the plan file.</li>
+            <li><strong>terraform destroy</strong>: Tears down all resources managed by the current state. Use with extreme caution in production.</li>
+          </ul>
+          Best practice in CI/CD: Run <code>plan</code> in PR pipeline, save plan as artifact, run <code>apply</code> from saved plan in main branch deploy.
+        </div>
+      </div>
+
+      <div class="qa-card">
+        <div class="qa-question" onclick="toggleQA(this)">
+          <span class="qa-num">Q3</span>
+          <h3>How do you manage multiple environments (dev/staging/prod) in Terraform?</h3>
+          <span class="difficulty diff-mid">Mid</span>
+          <span class="qa-toggle">+</span>
+        </div>
+        <div class="qa-answer">
+          <strong>Option 1: Workspaces</strong> — <code>terraform workspace new prod</code>. Simple but shares the same codebase. State stored per workspace. Better for simple setups.
+          <br><br>
+          <strong>Option 2: Directory Structure (recommended for teams)</strong>
+<pre>environments/
+  dev/
+    main.tf  variables.tf  terraform.tfvars
+  staging/
+    main.tf  variables.tf  terraform.tfvars
+  prod/
+    main.tf  variables.tf  terraform.tfvars
+modules/
+  networking/
+  aks/
+  storage/</pre>
+          <strong>Option 3: Terragrunt</strong> — DRY wrapper around Terraform for multi-env setups. Uses <code>terragrunt.hcl</code> to pass env-specific vars without repeating code.
+          <br><br>
+          Always use different state files and different backend keys per environment.
+        </div>
+      </div>
+
+      <div class="qa-card">
+        <div class="qa-question" onclick="toggleQA(this)">
+          <span class="qa-num">Q4</span>
+          <h3>What are Terraform modules and how do you structure them for reuse?</h3>
+          <span class="difficulty diff-mid">Mid</span>
+          <span class="qa-toggle">+</span>
+        </div>
+        <div class="qa-answer">
+          Modules are reusable, self-contained Terraform configurations. Think of them as functions.
+<pre># Calling a module
+module "aks_cluster" {
+  source              = "./modules/aks"
+  cluster_name        = var.cluster_name
+  resource_group_name = azurerm_resource_group.main.name
+  node_count          = var.node_count
+  vm_size             = "Standard_DS2_v2"
+}</pre>
+          Module structure:
+          <ul>
+            <li><code>main.tf</code> — resources</li>
+            <li><code>variables.tf</code> — input variables with types and descriptions</li>
+            <li><code>outputs.tf</code> — values the module exposes</li>
+            <li><code>versions.tf</code> — required providers and Terraform version</li>
+          </ul>
+          Source can be: local path, GitHub URL, Terraform Registry, or Azure private registry.
+        </div>
+      </div>
+
+      <div class="qa-card">
+        <div class="qa-question" onclick="toggleQA(this)">
+          <span class="qa-num">Q5</span>
+          <h3>How do you handle secrets in Terraform? What are the risks?</h3>
+          <span class="difficulty diff-senior">Senior</span>
+          <span class="qa-toggle">+</span>
+        </div>
+        <div class="qa-answer">
+          <strong>Problem:</strong> Terraform state stores resource attributes in plaintext — including passwords and keys. Even <code>sensitive = true</code> only masks console output, not the state file.
+          <br><br>
+          <strong>Best practices:</strong>
+          <ul>
+            <li>Use <strong>Managed Identities</strong> — eliminate secrets entirely where possible</li>
+            <li>Use <code>azurerm_key_vault_secret</code> <em>data source</em> to read secrets from Key Vault at runtime</li>
+            <li>Pass secrets via environment variables (<code>ARM_CLIENT_SECRET</code>) not in .tfvars</li>
+            <li>Enable <strong>encryption at rest</strong> on state storage (Azure Storage with CMK)</li>
+            <li>Use <strong>Terraform Cloud / HCP Terraform</strong> which encrypts state server-side</li>
+            <li>Never commit <code>.tfvars</code> with secrets to Git — use CI/CD variable groups</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="qa-card">
+        <div class="qa-question" onclick="toggleQA(this)">
+          <span class="qa-num">Q6</span>
+          <h3>What is terraform import and when would you use it?</h3>
+          <span class="difficulty diff-senior">Senior</span>
+          <span class="qa-toggle">+</span>
+        </div>
+        <div class="qa-answer">
+          <code>terraform import</code> brings existing infrastructure under Terraform management without destroying and recreating it.
+<pre>terraform import azurerm_resource_group.main \
+  /subscriptions/&lt;sub-id&gt;/resourceGroups/my-rg</pre>
+          Use cases:
+          <ul>
+            <li>Migrating manually created resources to IaC</li>
+            <li>Recovering from a corrupted or lost state file</li>
+            <li>Onboarding legacy infrastructure to Terraform</li>
+          </ul>
+          Caveat: <code>import</code> only updates state — it does NOT generate .tf code. You must write the config manually to match. Terraform 1.5+ introduced <em>import blocks</em> which can generate configuration automatically.
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- JENKINS / CI-CD SECTION -->
+  <div id="jenkins" class="section">
+    <div class="section-header">
+      <h2>⚙️ Jenkins & CI/CD Questions</h2>
+      <p>Pipeline automation with Jenkins and Azure Pipelines</p>
+    </div>
+    <div class="qa-grid">
+
+      <div class="qa-card">
+        <div class="qa-question" onclick="toggleQA(this)">
+          <span class="qa-num">Q1</span>
+          <h3>What is a Jenkinsfile and what are the two pipeline syntaxes?</h3>
+          <span class="difficulty diff-basic">Basic</span>
+          <span class="qa-toggle">+</span>
+        </div>
+        <div class="qa-answer">
+          A <strong>Jenkinsfile</strong> is a pipeline-as-code file checked into source control. Two syntaxes:
+          <br><br>
+          <strong>Declarative (recommended — simpler):</strong>
+<pre>pipeline {
+  agent any
+  stages {
+    stage('Build') {
+      steps { sh 'mvn package' }
+    }
+    stage('Deploy') {
+      steps { sh './deploy.sh' }
+    }
+  }
+}</pre>
+          <strong>Scripted (Groovy-based — more flexible):</strong>
+<pre>node {
+  stage('Build') { sh 'mvn package' }
+  stage('Deploy') { sh './deploy.sh' }
+}</pre>
+          Use Declarative for most pipelines — it enforces structure and supports <code>post</code>, <code>when</code>, <code>options</code> blocks cleanly.
+        </div>
+      </div>
+
+      <div class="qa-card">
+        <div class="qa-question" onclick="toggleQA(this)">
+          <span class="qa-num">Q2</span>
+          <h3>How do you secure credentials in Jenkins pipelines?</h3>
+          <span class="difficulty diff-mid">Mid</span>
+          <span class="qa-toggle">+</span>
+        </div>
+        <div class="qa-answer">
+          <strong>Jenkins Credentials Store:</strong> Store secrets as Username/Password, Secret Text, or Secret File. Access via <code>withCredentials</code>:
+<pre>withCredentials([string(credentialsId: 'azure-sp-secret',
+                        variable: 'ARM_CLIENT_SECRET')]) {
+  sh 'terraform apply -auto-approve'
+}</pre>
+          <strong>Best practices:</strong>
+          <ul>
+            <li>Use folder-scoped credentials — limit secrets to the pipeline that needs them</li>
+            <li>Integrate Jenkins with <strong>Azure Key Vault</strong> via the Key Vault plugin</li>
+            <li>Never echo credentials to console; Jenkins automatically masks them if stored properly</li>
+            <li>Use short-lived credentials / service principals with minimal RBAC roles</li>
+            <li>Enable audit logging on credential access</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="qa-card">
+        <div class="qa-question" onclick="toggleQA(this)">
+          <span class="qa-num">Q3</span>
+          <h3>How do you implement parallel stages in Jenkins and when is it beneficial?</h3>
+          <span class="difficulty diff-mid">Mid</span>
+          <span class="qa-toggle">+</span>
+        </div>
+        <div class="qa-answer">
+<pre>stage('Test') {
+  parallel {
+    stage('Unit Tests') {
+      steps { sh 'npm run test:unit' }
+    }
+    stage('Integration Tests') {
+      steps { sh 'npm run test:integration' }
+    }
+    stage('Security Scan') {
+      steps { sh 'trivy image myapp:latest' }
+    }
+  }
+}</pre>
+          Benefits: Reduces overall pipeline duration significantly. Beneficial when stages are independent and don't share mutable state.
+          <br><br>
+          Caveat: Requires enough Jenkins agents/executors to run concurrently. Use <code>failFast: true</code> to abort all parallel branches if one fails.
+        </div>
+      </div>
+
+      <div class="qa-card">
+        <div class="qa-question" onclick="toggleQA(this)">
+          <span class="qa-num">Q4</span>
+          <h3>Compare Jenkins vs Azure Pipelines — when would you choose each?</h3>
+          <span class="difficulty diff-mid">Mid</span>
+          <span class="qa-toggle">+</span>
+        </div>
+        <div class="qa-answer">
+          <table style="width:100%;border-collapse:collapse;font-size:13px;margin-top:8px">
+            <tr style="background:rgba(0,120,212,0.1)">
+              <th style="padding:8px;text-align:left;border:1px solid #2a3550">Factor</th>
+              <th style="padding:8px;text-align:left;border:1px solid #2a3550">Jenkins</th>
+              <th style="padding:8px;text-align:left;border:1px solid #2a3550">Azure Pipelines</th>
+            </tr>
+            <tr>
+              <td style="padding:8px;border:1px solid #2a3550">Hosting</td>
+              <td style="padding:8px;border:1px solid #2a3550">Self-hosted</td>
+              <td style="padding:8px;border:1px solid #2a3550">Managed SaaS</td>
+            </tr>
+            <tr>
+              <td style="padding:8px;border:1px solid #2a3550">Plugins</td>
+              <td style="padding:8px;border:1px solid #2a3550">1800+ plugins</td>
+              <td style="padding:8px;border:1px solid #2a3550">Marketplace tasks</td>
+            </tr>
+            <tr>
+              <td style="padding:8px;border:1px solid #2a3550">Azure integration</td>
+              <td style="padding:8px;border:1px solid #2a3550">Via plugins</td>
+              <td style="padding:8px;border:1px solid #2a3550">Native, seamless</td>
+            </tr>
+            <tr>
+              <td style="padding:8px;border:1px solid #2a3550">Best for</td>
+              <td style="padding:8px;border:1px solid #2a3550">Multi-cloud, legacy, heavy customization</td>
+              <td style="padding:8px;border:1px solid #2a3550">Azure-first, enterprise MSFT shop</td>
+            </tr>
+          </table>
+        </div>
+      </div>
+
+      <div class="qa-card">
+        <div class="qa-question" onclick="toggleQA(this)">
+          <span class="qa-num">Q5</span>
+          <h3>What is a GitOps approach and how does it differ from traditional CI/CD?</h3>
+          <span class="difficulty diff-senior">Senior</span>
+          <span class="qa-toggle">+</span>
+        </div>
+        <div class="qa-answer">
+          <strong>Traditional CI/CD:</strong> Pipeline pushes changes to environments imperatively — pipeline has write access to clusters/servers.
+          <br><br>
+          <strong>GitOps:</strong> Git is the single source of truth. An agent running inside the cluster (ArgoCD, Flux) <em>pulls</em> desired state from Git and reconciles. No external write access needed.
+          <br><br>
+          Benefits:
+          <ul>
+            <li>Full audit trail — every change is a Git commit</li>
+            <li>Self-healing — agent continuously reconciles drift</li>
+            <li>Easier rollback — just revert the Git commit</li>
+            <li>Improved security — cluster credentials not exposed to CI system</li>
+          </ul>
+          On Azure: Use <strong>ArgoCD</strong> or <strong>Flux</strong> on AKS. Azure Arc also supports GitOps at scale.
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- CONTAINERS SECTION -->
+  <div id="containers" class="section">
+    <div class="section-header">
+      <h2>🐳 Docker & Kubernetes Questions</h2>
+      <p>Container fundamentals through AKS production architecture</p>
+    </div>
+    <div class="qa-grid">
+
+      <div class="qa-card">
+        <div class="qa-question" onclick="toggleQA(this)">
+          <span class="qa-num">Q1</span>
+          <h3>What is the difference between a Docker image and a container?</h3>
+          <span class="difficulty diff-basic">Basic</span>
+          <span class="qa-toggle">+</span>
+        </div>
+        <div class="qa-answer">
+          <strong>Image</strong>: Read-only template with layers. Built from a Dockerfile. Stored in a registry (ACR, Docker Hub). Immutable.
+          <br><br>
+          <strong>Container</strong>: A running (or stopped) instance of an image. Has a writable layer on top. Ephemeral by default — data lost when removed.
+          <br><br>
+          Analogy: Image is the class definition; container is the object instance.
+<pre>docker build -t myapp:v1 .        # Build image
+docker run -d -p 8080:80 myapp:v1  # Start container
+docker push myregistry.azurecr.io/myapp:v1  # Push to ACR</pre>
+        </div>
+      </div>
+
+      <div class="qa-card">
+        <div class="qa-question" onclick="toggleQA(this)">
+          <span class="qa-num">Q2</span>
+          <h3>Explain Kubernetes Deployments, Services, and Ingress — how do they work together?</h3>
+          <span class="difficulty diff-mid">Mid</span>
+          <span class="qa-toggle">+</span>
+        </div>
+        <div class="qa-answer">
+          <ul>
+            <li><strong>Deployment</strong>: Manages replica pods. Handles rolling updates and rollbacks. Ensures desired pod count is running.</li>
+            <li><strong>Service</strong>: Stable network endpoint for pods. Types: ClusterIP (internal), NodePort, LoadBalancer (Azure LB), ExternalName.</li>
+            <li><strong>Ingress</strong>: L7 HTTP routing. Routes external traffic to services based on hostname/path rules. Requires an Ingress Controller (Nginx, Azure Application Gateway Ingress Controller).</li>
+          </ul>
+          Traffic flow: Internet → Azure Load Balancer → Ingress Controller → Service → Pod
+          <br><br>
+          <em>Key difference: Service is L4, Ingress is L7. Use Ingress for HTTP/HTTPS routing with TLS termination.</em>
+        </div>
+      </div>
+
+      <div class="qa-card">
+        <div class="qa-question" onclick="toggleQA(this)">
+          <span class="qa-num">Q3</span>
+          <h3>How do you manage secrets in AKS securely?</h3>
+          <span class="difficulty diff-senior">Senior</span>
+          <span class="qa-toggle">+</span>
+        </div>
+        <div class="qa-answer">
+          Native Kubernetes Secrets are base64-encoded, not encrypted by default — avoid them for sensitive data in production.
+          <br><br>
+          <strong>Production approaches on AKS:</strong>
+          <ul>
+            <li><strong>Azure Key Vault + CSI Driver</strong>: Mount Key Vault secrets as volumes or env vars. Uses Managed Identity for auth — no credentials in manifests.</li>
+            <li><strong>etcd encryption at rest</strong>: Enable in AKS for encrypting K8s secrets in etcd</li>
+            <li><strong>Workload Identity</strong>: Modern replacement for pod identity. Federated credentials between K8s service accounts and Azure AD.</li>
+            <li><strong>External Secrets Operator</strong>: Syncs Key Vault secrets into K8s Secrets automatically</li>
+          </ul>
+          Best practice stack: Workload Identity + Key Vault CSI Driver.
+        </div>
+      </div>
+
+      <div class="qa-card">
+        <div class="qa-question" onclick="toggleQA(this)">
+          <span class="qa-num">Q4</span>
+          <h3>How do you write a multi-stage Dockerfile for a production Node.js app?</h3>
+          <span class="difficulty diff-mid">Mid</span>
+          <span class="qa-toggle">+</span>
+        </div>
+        <div class="qa-answer">
+<pre># Stage 1: Build
+FROM node:20-alpine AS builder
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci --only=production
+COPY . .
+RUN npm run build
+
+# Stage 2: Production image (minimal)
+FROM node:20-alpine AS production
+RUN addgroup -S appgroup && adduser -S appuser -G appgroup
+WORKDIR /app
+COPY --from=builder /app/dist ./dist
+COPY --from=builder /app/node_modules ./node_modules
+USER appuser
+EXPOSE 3000
+CMD ["node", "dist/server.js"]</pre>
+          Key practices: Use alpine base (smaller), non-root user, multi-stage to exclude dev deps and build tools, pin versions.
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- DEVOPS CONCEPTS SECTION -->
+  <div id="devops" class="section">
+    <div class="section-header">
+      <h2>🔁 Core DevOps Concepts</h2>
+      <p>Monitoring, SRE principles, security, and architectural questions</p>
+    </div>
+    <div class="qa-grid">
+
+      <div class="qa-card">
+        <div class="qa-question" onclick="toggleQA(this)">
+          <span class="qa-num">Q1</span>
+          <h3>What are SLIs, SLOs, and SLAs? How do they relate?</h3>
+          <span class="difficulty diff-mid">Mid</span>
+          <span class="qa-toggle">+</span>
+        </div>
+        <div class="qa-answer">
+          <ul>
+            <li><strong>SLI (Service Level Indicator)</strong>: The metric you measure. E.g., request success rate, p99 latency, uptime %.</li>
+            <li><strong>SLO (Service Level Objective)</strong>: The target you set internally. E.g., "99.9% of requests succeed over 30 days." Your engineering goal.</li>
+            <li><strong>SLA (Service Level Agreement)</strong>: The contractual commitment to customers, typically with financial penalties. Usually more lenient than your SLO.</li>
+          </ul>
+          Relationship: SLI is what you measure → SLO is your internal goal → SLA is the external promise.
+          <br><br>
+          <em>Error budget = 100% - SLO. If you burn error budget too fast, slow down deployments.</em>
+        </div>
+      </div>
+
+      <div class="qa-card">
+        <div class="qa-question" onclick="toggleQA(this)">
+          <span class="qa-num">Q2</span>
+          <h3>What is shift-left security (DevSecOps) and how do you implement it in a pipeline?</h3>
+          <span class="difficulty diff-mid">Mid</span>
+          <span class="qa-toggle">+</span>
+        </div>
+        <div class="qa-answer">
+          Shift-left means integrating security earlier in the SDLC rather than treating it as a gate before release.
+          <br><br>
+          <strong>Pipeline security stages:</strong>
+          <ul>
+            <li><strong>Pre-commit</strong>: git-secrets, gitleaks (detect credential leaks)</li>
+            <li><strong>SAST</strong> (Static Analysis): SonarQube, Checkmarx, Semgrep — scan source code</li>
+            <li><strong>Dependency scanning</strong>: Snyk, OWASP Dependency-Check, npm audit</li>
+            <li><strong>Container scanning</strong>: Trivy, Aqua, Microsoft Defender for Containers, ACR vulnerability scanning</li>
+            <li><strong>IaC scanning</strong>: Checkov, TFSec for Terraform policy violations</li>
+            <li><strong>DAST</strong>: OWASP ZAP against staging environment</li>
+          </ul>
+          In Azure: Microsoft Defender for DevOps integrates natively with Azure Pipelines and GitHub Actions.
+        </div>
+      </div>
+
+      <div class="qa-card">
+        <div class="qa-question" onclick="toggleQA(this)">
+          <span class="qa-num">Q3</span>
+          <h3>Explain the 12-Factor App methodology and why it matters for cloud-native apps.</h3>
+          <span class="difficulty diff-senior">Senior</span>
+          <span class="qa-toggle">+</span>
+        </div>
+        <div class="qa-answer">
+          A methodology for building scalable, maintainable, cloud-native apps. Key factors relevant to DevOps:
+          <ul>
+            <li><strong>Config in environment</strong>: Never hardcode config — use env vars or Azure App Configuration</li>
+            <li><strong>Stateless processes</strong>: Don't store session in-process — use Redis/Cosmos DB</li>
+            <li><strong>Port binding</strong>: App self-contained and exposes service via port</li>
+            <li><strong>Logs as event streams</strong>: Write to stdout — let the platform (AKS, App Service) collect logs</li>
+            <li><strong>Dev/prod parity</strong>: Keep environments as similar as possible — avoid "works on my machine"</li>
+            <li><strong>Disposability</strong>: Fast startup, graceful shutdown — essential for AKS pod lifecycle</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="qa-card">
+        <div class="qa-question" onclick="toggleQA(this)">
+          <span class="qa-num">Q4</span>
+          <h3>How would you troubleshoot a failed deployment in AKS?</h3>
+          <span class="difficulty diff-senior">Senior</span>
+          <span class="qa-toggle">+</span>
+        </div>
+        <div class="qa-answer">
+          Systematic approach:
+<pre># 1. Check pod status
+kubectl get pods -n &lt;namespace&gt;
+kubectl describe pod &lt;pod-name&gt; -n &lt;namespace&gt;
+
+# 2. Check pod logs
+kubectl logs &lt;pod-name&gt; --previous  # If pod restarted
+kubectl logs &lt;pod-name&gt; -c &lt;container&gt;
+
+# 3. Check events
+kubectl get events --sort-by='.lastTimestamp'
+
+# 4. Check deployment rollout
+kubectl rollout status deployment/&lt;name&gt;
+kubectl rollout history deployment/&lt;name&gt;
+
+# 5. Rollback if needed
+kubectl rollout undo deployment/&lt;name&gt;</pre>
+          Common causes: Image pull errors (ACR auth), OOMKilled (resource limits too low), CrashLoopBackOff (app error), Pending (resource quota/node capacity).
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- CHEATSHEET SECTION -->
+  <div id="cheatsheet" class="section">
+    <div class="section-header">
+      <h2>📋 Quick Reference Cheatsheet</h2>
+      <p>Essential commands and concepts at a glance</p>
+    </div>
+    <div class="cheat-grid">
+
+      <div class="cheat-card">
+        <h3><span class="cheat-icon icon-tf">🏗️</span>Terraform Core Commands</h3>
+        <ul class="cmd-list">
+          <li><span class="cmd">terraform init</span> Initialize providers & backend</li>
+          <li><span class="cmd">terraform validate</span> Check syntax</li>
+          <li><span class="cmd">terraform fmt</span> Format code</li>
+          <li><span class="cmd">terraform plan -out=plan.tfplan</span> Dry run</li>
+          <li><span class="cmd">terraform apply plan.tfplan</span> Apply saved plan</li>
+          <li><span class="cmd">terraform state list</span> List managed resources</li>
+          <li><span class="cmd">terraform import</span> Import existing resource</li>
+          <li><span class="cmd">terraform workspace list</span> Show workspaces</li>
+        </ul>
+      </div>
+
+      <div class="cheat-card">
+        <h3><span class="cheat-icon icon-k8s">☸️</span>kubectl Essential Commands</h3>
+        <ul class="cmd-list">
+          <li><span class="cmd">kubectl get pods -A</span> All pods all namespaces</li>
+          <li><span class="cmd">kubectl describe pod &lt;name&gt;</span> Pod details & events</li>
+          <li><span class="cmd">kubectl logs -f &lt;pod&gt;</span> Stream logs</li>
+          <li><span class="cmd">kubectl exec -it &lt;pod&gt; -- sh</span> Shell into pod</li>
+          <li><span class="cmd">kubectl apply -f manifest.yaml</span> Deploy resource</li>
+          <li><span class="cmd">kubectl rollout undo deploy/&lt;name&gt;</span> Rollback</li>
+          <li><span class="cmd">kubectl top nodes</span> Node resource usage</li>
+          <li><span class="cmd">kubectl get events --sort-by=time</span> Recent events</li>
+        </ul>
+      </div>
+
+      <div class="cheat-card">
+        <h3><span class="cheat-icon icon-docker">🐳</span>Docker Commands</h3>
+        <ul class="cmd-list">
+          <li><span class="cmd">docker build -t img:tag .</span> Build image</li>
+          <li><span class="cmd">docker run -d -p 8080:80 img</span> Run container</li>
+          <li><span class="cmd">docker exec -it &lt;id&gt; sh</span> Shell into container</li>
+          <li><span class="cmd">docker logs -f &lt;id&gt;</span> Stream logs</li>
+          <li><span class="cmd">docker images | docker ps</span> List images/containers</li>
+          <li><span class="cmd">docker push acr.io/img:tag</span> Push to registry</li>
+          <li><span class="cmd">docker-compose up -d</span> Start compose stack</li>
+          <li><span class="cmd">docker system prune -a</span> Clean unused resources</li>
+        </ul>
+      </div>
+
+      <div class="cheat-card">
+        <h3><span class="cheat-icon icon-azure">☁️</span>Azure CLI Essentials</h3>
+        <ul class="cmd-list">
+          <li><span class="cmd">az login</span> Authenticate</li>
+          <li><span class="cmd">az account set -s &lt;id&gt;</span> Set subscription</li>
+          <li><span class="cmd">az aks get-credentials</span> Get kubeconfig</li>
+          <li><span class="cmd">az acr login --name &lt;acr&gt;</span> Login to ACR</li>
+          <li><span class="cmd">az keyvault secret show</span> Read KV secret</li>
+          <li><span class="cmd">az group list -o table</span> List resource groups</li>
+          <li><span class="cmd">az monitor log-analytics query</span> Run KQL query</li>
+        </ul>
+      </div>
+
+      <div class="cheat-card">
+        <h3><span class="cheat-icon icon-git">🔀</span>Git / GitOps Flow</h3>
+        <ul class="cmd-list">
+          <li><span class="cmd">git flow</span> Feature → develop → main</li>
+          <li><span class="cmd">trunk-based dev</span> Short-lived branches → main</li>
+          <li><span class="cmd">PR gates</span> Plan/lint/test on PR</li>
+          <li><span class="cmd">main merge</span> Trigger apply/deploy</li>
+          <li><span class="cmd">ArgoCD sync</span> Auto-reconcile K8s state</li>
+          <li><span class="cmd">git revert</span> Safe rollback via commit</li>
+        </ul>
+      </div>
+
+      <div class="cheat-card">
+        <h3><span class="cheat-icon icon-jenkins">⚙️</span>Jenkins Pipeline Blocks</h3>
+        <ul class="cmd-list">
+          <li><span class="cmd">agent</span> Where pipeline runs</li>
+          <li><span class="cmd">stages/stage</span> Pipeline stages</li>
+          <li><span class="cmd">steps</span> Commands to execute</li>
+          <li><span class="cmd">post</span> always/success/failure</li>
+          <li><span class="cmd">when</span> Conditional execution</li>
+          <li><span class="cmd">environment</span> Env var declaration</li>
+          <li><span class="cmd">parallel</span> Run stages in parallel</li>
+          <li><span class="cmd">input</span> Manual approval gate</li>
+        </ul>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- CERTIFICATIONS SECTION -->
+  <div id="certs" class="section">
+    <div class="section-header">
+      <h2>🏅 High-Value Certifications</h2>
+      <p>Ranked by market demand and salary impact for Azure DevOps roles</p>
+    </div>
+
+    <div class="alert">
+      🎯 <strong>Strategy:</strong> Start with AZ-400 (core DevOps cert), then AZ-104 (admin foundation), then CKA for Kubernetes depth. HashiCorp adds strong IaC credibility.
+    </div>
+
+    <div class="cert-grid">
+
+      <div class="cert-card cert-azure">
+        <div class="cert-level">Microsoft Azure — Must Have</div>
+        <h3>AZ-400: DevOps Engineer Expert</h3>
+        <p>The primary certification for this role. Covers CI/CD, IaC, monitoring, security, and Azure DevOps. Requires AZ-104 or AZ-204 as prerequisite.</p>
+        <div class="cert-meta">
+          <span class="cert-tag">~4-6 months prep</span>
+          <span class="cert-tag">$165 exam</span>
+          <span class="cert-priority priority-high">🔥 Highest Priority</span>
+        </div>
+      </div>
+
+      <div class="cert-card cert-azure">
+        <div class="cert-level">Microsoft Azure — Foundation</div>
+        <h3>AZ-104: Azure Administrator</h3>
+        <p>Covers VMs, networking, storage, identity, and monitoring. Prerequisite for AZ-400 and excellent foundation for all Azure work.</p>
+        <div class="cert-meta">
+          <span class="cert-tag">~2-3 months prep</span>
+          <span class="cert-tag">$165 exam</span>
+          <span class="cert-priority priority-high">🔥 Get This First</span>
+        </div>
+      </div>
+
+      <div class="cert-card cert-docker">
+        <div class="cert-level">Linux Foundation — Kubernetes</div>
+        <h3>CKA: Certified Kubernetes Administrator</h3>
+        <p>Hands-on, performance-based exam. Validates real-world K8s cluster administration — highly respected and strongly valued for AKS roles.</p>
+        <div class="cert-meta">
+          <span class="cert-tag">~3 months prep</span>
+          <span class="cert-tag">$395 exam</span>
+          <span class="cert-priority priority-high">🔥 Top K8s Cert</span>
+        </div>
+      </div>
+
+      <div class="cert-card cert-hv">
+        <div class="cert-level">HashiCorp — Terraform</div>
+        <h3>HashiCorp Terraform Associate</h3>
+        <p>Validates Terraform IaC skills. Growing in demand as Terraform becomes the default IaC tool. Strong complement to AZ-400.</p>
+        <div class="cert-meta">
+          <span class="cert-tag">~6 weeks prep</span>
+          <span class="cert-tag">$70 exam</span>
+          <span class="cert-priority priority-high">🔥 High ROI</span>
+        </div>
+      </div>
+
+      <div class="cert-card cert-azure">
+        <div class="cert-level">Microsoft Azure — Security</div>
+        <h3>AZ-500: Azure Security Engineer</h3>
+        <p>Covers identity, platform protection, security operations, and data/app security. Increasingly required as DevSecOps becomes standard.</p>
+        <div class="cert-meta">
+          <span class="cert-tag">~3 months prep</span>
+          <span class="cert-tag">$165 exam</span>
+          <span class="cert-priority priority-mid">📈 Differentiate</span>
+        </div>
+      </div>
+
+      <div class="cert-card cert-docker">
+        <div class="cert-level">Linux Foundation</div>
+        <h3>CKAD: Certified K8s App Developer</h3>
+        <p>Complements CKA with application-focused K8s skills. Good if your role involves both developing and deploying containerized workloads.</p>
+        <div class="cert-meta">
+          <span class="cert-tag">~2 months prep</span>
+          <span class="cert-tag">$395 exam</span>
+          <span class="cert-priority priority-mid">📈 Good Pair with CKA</span>
+        </div>
+      </div>
+
+      <div class="cert-card cert-azure">
+        <div class="cert-level">Microsoft Azure — Architect</div>
+        <h3>AZ-305: Azure Solutions Architect</h3>
+        <p>Senior-level cert covering infrastructure design at scale. Targets Principal/Lead DevOps and Platform Engineering roles. High salary impact.</p>
+        <div class="cert-meta">
+          <span class="cert-tag">~4 months prep</span>
+          <span class="cert-tag">$165 exam</span>
+          <span class="cert-priority priority-mid">📈 Senior Roles</span>
+        </div>
+      </div>
+
+      <div class="cert-card cert-docker">
+        <div class="cert-level">Linux Foundation</div>
+        <h3>CKS: Certified K8s Security Specialist</h3>
+        <p>Advanced K8s security. Requires active CKA. Covers supply chain security, cluster hardening, runtime security — niche but highly valued.</p>
+        <div class="cert-meta">
+          <span class="cert-tag">~2 months prep</span>
+          <span class="cert-tag">$395 exam</span>
+          <span class="cert-priority priority-mid">📈 After CKA</span>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- TIPS SECTION -->
+  <div id="tips" class="section">
+    <div class="section-header">
+      <h2>💡 Interview Strategy & Tips</h2>
+      <p>How to stand out and ace the DevOps interview</p>
+    </div>
+    <div class="tips-grid">
+
+      <div class="tip-card">
+        <h3>🎯 Answer Framework</h3>
+        <ul>
+          <li>Use <strong>STAR method</strong> for behavioral questions: Situation → Task → Action → Result</li>
+          <li>For technical questions, always state your approach first before diving into specifics</li>
+          <li>Mention trade-offs — good engineers know there's no single right answer</li>
+          <li>If you don't know, say: "I haven't used X, but I'd approach it by..."</li>
+        </ul>
+      </div>
+
+      <div class="tip-card">
+        <h3>🔥 Topics Interviewers Love</h3>
+        <ul>
+          <li>Real-world incident handling — walk through an outage you resolved</li>
+          <li>Cost optimization on Azure (right-sizing, reserved instances, spot)</li>
+          <li>Security posture — how you hardened an environment</li>
+          <li>Migration stories — on-prem to Azure, or monolith to containers</li>
+          <li>How you improved pipeline speed or reliability</li>
+        </ul>
+      </div>
+
+      <div class="tip-card">
+        <h3>❓ Questions to Ask Them</h3>
+        <ul>
+          <li>What does the current deployment pipeline look like, and what are its pain points?</li>
+          <li>How do you handle on-call rotations and incident response?</li>
+          <li>What's the ratio of new feature work vs. platform/reliability work?</li>
+          <li>How mature is the IaC adoption — are all resources in Terraform?</li>
+          <li>What are the biggest technical challenges the team faces right now?</li>
+        </ul>
+      </div>
+
+      <div class="tip-card">
+        <h3>🚩 Common Mistakes</h3>
+        <ul>
+          <li>Memorizing commands without understanding the why</li>
+          <li>Not knowing your own resume projects in depth</li>
+          <li>Ignoring security and cost dimensions in your answers</li>
+          <li>Using "we" without explaining your specific contribution</li>
+          <li>Not asking any questions — shows lack of curiosity</li>
+        </ul>
+      </div>
+
+      <div class="tip-card">
+        <h3>📚 Study Resources</h3>
+        <ul>
+          <li><strong>Microsoft Learn</strong> — Free, official paths for all AZ certs</li>
+          <li><strong>KodeKloud</strong> — Hands-on labs for K8s, Terraform, Jenkins</li>
+          <li><strong>Whizlabs / MeasureUp</strong> — Practice exams for Azure certs</li>
+          <li><strong>killer.sh</strong> — CKA/CKAD practice environment (closest to real exam)</li>
+          <li><strong>Terraform Up & Running (book)</strong> — Brikman, O'Reilly</li>
+          <li><strong>Azure Architecture Center</strong> — Microsoft reference architectures</li>
+        </ul>
+      </div>
+
+      <div class="tip-card">
+        <h3>🏗️ Build a Portfolio</h3>
+        <ul>
+          <li>Terraform repo: Deploy a 3-tier app on Azure with modules, remote state, ACR + AKS</li>
+          <li>Jenkins/Azure Pipelines: Full CI/CD with SAST, container scanning, auto-deploy</li>
+          <li>Monitoring: Set up Azure Monitor + Application Insights + alerting rules</li>
+          <li>GitOps: Deploy ArgoCD on AKS and sync apps from Git</li>
+          <li>Share on GitHub — real code beats certifications in technical interviews</li>
+        </ul>
+      </div>
+
+    </div>
+  </div>
+
+</div>
+
+<script>
+  function showSection(id) {
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    event.target.classList.add('active');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function toggleQA(el) {
+    const card = el.closest('.qa-card');
+    card.classList.toggle('open');
+  }
+</script>
+
+</body>
+</html>

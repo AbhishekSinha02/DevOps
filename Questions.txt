@@ -1,0 +1,24 @@
+what is map(string)
+what is local, what is the use of local, 
+state file
+backend file
+keyvault accessing technique
+
+foreach loop
+range
+module declaration
+validation in variable file
+
+HCL Language Basics
+
+how you will connect with the Azure to run the pipeline
+
+AWS based Terraform HCL Language
+
+How to inject the service principal with each environment steps
+
+
+Microsoft Certified: Azure Solutions Architect Expert (AZ-305) — required
+Microsoft Certified: DevOps Engineer Expert (AZ-400) — strongly preferred
+Microsoft Certified: Azure AI Engineer Associate (AI-102) — asset
+HashiCorp Terraform Associate or equivalent — asset

@@ -1,0 +1,1987 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Terraform + Azure DevOps — Every Step Explained</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #f7f6f3;
+  --surface: #ffffff;
+  --surface2: #f0ede8;
+  --ink: #1c1917;
+  --ink2: #44403c;
+  --muted: #78716c;
+  --rule: #e7e5e4;
+  --azure: #0062ad;
+  --azure-bg: #e8f2fb;
+  --azure-border: #c5dcf0;
+  --tf: #6d28d9;
+  --tf-bg: #f5f3ff;
+  --tf-border: #ddd6fe;
+  --green: #15803d;
+  --green-bg: #f0fdf4;
+  --green-border: #bbf7d0;
+  --amber: #b45309;
+  --amber-bg: #fffbeb;
+  --amber-border: #fde68a;
+  --red: #b91c1c;
+  --red-bg: #fff1f2;
+  --red-border: #fecaca;
+  --code-bg: #18181b;
+  --sidebar-w: 240px;
+  --shadow: 0 1px 6px rgba(0,0,0,.07);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body { background: var(--bg); color: var(--ink); font-family: 'Inter', sans-serif; font-size: 14px; line-height: 1.6; }
+
+/* ─── LAYOUT ─── */
+.layout { display: flex; min-height: 100vh; }
+
+.sidebar {
+  width: var(--sidebar-w); flex-shrink: 0;
+  background: var(--ink); color: #a8a29e;
+  position: sticky; top: 0; height: 100vh;
+  overflow-y: auto; scrollbar-width: thin;
+  scrollbar-color: #44403c var(--ink);
+  z-index: 50;
+}
+.sidebar::-webkit-scrollbar { width: 3px; }
+.sidebar::-webkit-scrollbar-thumb { background: #44403c; }
+
+.sb-brand {
+  padding: 20px 18px 14px;
+  border-bottom: 1px solid #292524;
+}
+.sb-brand h2 { font-size: 13px; font-weight: 600; color: #fafaf9; line-height: 1.4; margin-bottom: 3px; }
+.sb-brand p { font-family: 'IBM Plex Mono', monospace; font-size: 9px; color: #57534e; letter-spacing: 1.5px; }
+
+.sb-section { padding: 10px 0 2px; }
+.sb-label { font-family: 'IBM Plex Mono', monospace; font-size: 9px; letter-spacing: 2px; text-transform: uppercase; color: #57534e; padding: 0 18px; margin-bottom: 2px; }
+.sb-link {
+  display: flex; align-items: center; gap: 8px;
+  padding: 6px 18px; font-size: 12px; color: #a8a29e;
+  cursor: pointer; border-left: 2px solid transparent;
+  transition: all .15s; text-decoration: none;
+}
+.sb-link:hover { color: #fafaf9; background: rgba(255,255,255,.04); }
+.sb-link.active { color: #fafaf9; border-left-color: var(--azure); background: rgba(0,98,173,.12); }
+.sb-icon { font-size: 13px; flex-shrink: 0; }
+.sb-num { font-family: 'IBM Plex Mono', monospace; font-size: 9px; color: #57534e; margin-left: auto; }
+
+.main { flex: 1; min-width: 0; }
+.section { display: none; padding: 40px 48px 80px; max-width: 900px; }
+.section.active { display: block; }
+
+/* ─── SECTION HEADERS ─── */
+.eyebrow {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px; letter-spacing: 3px; text-transform: uppercase;
+  color: var(--muted); margin-bottom: 8px;
+  display: flex; align-items: center; gap: 10px;
+}
+.eyebrow::after { content: ''; flex: 1; max-width: 48px; height: 1px; background: var(--rule); }
+.section-title { font-size: 32px; font-weight: 600; letter-spacing: -0.5px; margin-bottom: 12px; }
+.section-lead {
+  font-size: 15px; color: var(--ink2); line-height: 1.75;
+  max-width: 640px; margin-bottom: 36px;
+  border-left: 3px solid var(--azure); padding-left: 14px;
+}
+
+/* ─── PIPELINE STEP CARDS ─── */
+.step-flow { display: flex; flex-direction: column; gap: 0; }
+
+.step-row { display: flex; gap: 0; }
+.step-spine { width: 48px; flex-shrink: 0; display: flex; flex-direction: column; align-items: center; }
+.step-ball {
+  width: 36px; height: 36px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'IBM Plex Mono', monospace; font-size: 12px; font-weight: 600;
+  flex-shrink: 0; z-index: 1;
+  border: 1px solid;
+}
+.ball-ci    { background: var(--azure-bg); color: var(--azure); border-color: var(--azure-border); }
+.ball-dev   { background: var(--green-bg); color: var(--green); border-color: var(--green-border); }
+.ball-test  { background: var(--amber-bg); color: var(--amber); border-color: var(--amber-border); }
+.ball-prod  { background: var(--red-bg);   color: var(--red);   border-color: var(--red-border); }
+.ball-tf    { background: var(--tf-bg);    color: var(--tf);    border-color: var(--tf-border); }
+
+.step-vline { flex: 1; width: 1px; background: var(--rule); }
+.step-row:last-child .step-vline { display: none; }
+
+.step-content { flex: 1; padding: 0 0 28px 18px; }
+
+.step-card {
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: var(--shadow);
+}
+
+.step-card-header {
+  padding: 16px 20px 14px;
+  display: flex; align-items: flex-start; gap: 12px;
+  border-bottom: 1px solid var(--rule);
+}
+.step-card-header h3 { font-size: 16px; font-weight: 600; flex: 1; }
+.step-env {
+  font-size: 10px; font-family: 'IBM Plex Mono', monospace; padding: 3px 10px;
+  border-radius: 3px; flex-shrink: 0; border: 1px solid; margin-top: 2px;
+}
+.env-ci   { background: var(--azure-bg); color: var(--azure); border-color: var(--azure-border); }
+.env-dev  { background: var(--green-bg); color: var(--green); border-color: var(--green-border); }
+.env-test { background: var(--amber-bg); color: var(--amber); border-color: var(--amber-border); }
+.env-prod { background: var(--red-bg);   color: var(--red);   border-color: var(--red-border); }
+.env-tf   { background: var(--tf-bg);    color: var(--tf);    border-color: var(--tf-border); }
+
+.step-body { padding: 18px 20px; }
+
+.why-block {
+  background: var(--azure-bg); border: 1px solid var(--azure-border);
+  border-radius: 8px; padding: 12px 14px;
+  font-size: 13px; color: var(--ink2); line-height: 1.7;
+  margin-bottom: 16px; display: flex; gap: 10px;
+}
+.why-icon { font-size: 14px; flex-shrink: 0; margin-top: 2px; }
+
+/* ─── CODE BLOCKS ─── */
+.code-wrap { border-radius: 8px; overflow: hidden; margin: 14px 0; border: 1px solid #2a2826; }
+.code-top {
+  background: #242120; padding: 8px 14px;
+  display: flex; justify-content: space-between; align-items: center;
+}
+.code-file { font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: #a8a29e; }
+.code-lang { font-family: 'IBM Plex Mono', monospace; font-size: 9px; color: #57534e; text-transform: uppercase; letter-spacing: 1.5px; }
+.code-pre {
+  background: var(--code-bg); padding: 16px 18px; overflow-x: auto;
+}
+.code-pre pre {
+  font-family: 'IBM Plex Mono', monospace; font-size: 12.5px;
+  line-height: 1.85; color: #d4d0cb; white-space: pre;
+}
+.k { color: #c084fc; }   /* keyword */
+.s { color: #86efac; }   /* string */
+.v { color: #7dd3fc; }   /* variable */
+.c { color: #4b5563; font-style: italic; }  /* comment */
+.y { color: #fde68a; }   /* yaml key */
+.n { color: #fb923c; }   /* number / block name */
+.f { color: #67e8f9; }   /* function */
+
+/* ─── SUB-STEPS ─── */
+.sub-steps { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
+.sub-step {
+  display: flex; gap: 10px;
+  background: var(--surface2); border: 1px solid var(--rule);
+  border-radius: 8px; padding: 11px 14px;
+}
+.sub-num {
+  width: 22px; height: 22px; border-radius: 50%;
+  background: var(--rule); color: var(--muted);
+  font-size: 10px; font-weight: 600;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0; margin-top: 1px;
+}
+.sub-title { font-size: 13px; font-weight: 600; margin-bottom: 2px; }
+.sub-desc { font-size: 12.5px; color: var(--ink2); line-height: 1.65; }
+.sub-desc code { font-family: 'IBM Plex Mono', monospace; font-size: 11.5px; background: rgba(109,40,217,.08); color: var(--tf); padding: 1px 5px; border-radius: 3px; }
+
+/* ─── CALLOUTS ─── */
+.callout { border-radius: 8px; padding: 12px 14px; margin: 14px 0; display: flex; gap: 10px; font-size: 13px; line-height: 1.65; }
+.callout-icon { flex-shrink: 0; font-size: 14px; margin-top: 1px; }
+.info  { background: var(--azure-bg); border: 1px solid var(--azure-border); color: var(--ink2); }
+.tip   { background: var(--green-bg); border: 1px solid var(--green-border); color: var(--ink2); }
+.warn  { background: var(--amber-bg); border: 1px solid var(--amber-border); color: var(--ink2); }
+.danger{ background: var(--red-bg);   border: 1px solid var(--red-border);   color: var(--ink2); }
+
+/* ─── TABLES ─── */
+.tbl { width: 100%; border-collapse: collapse; font-size: 13px; margin: 14px 0; }
+.tbl th { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; background: var(--ink); color: #fafaf9; padding: 9px 14px; text-align: left; }
+.tbl td { padding: 9px 14px; border-bottom: 1px solid var(--rule); color: var(--ink2); vertical-align: top; }
+.tbl tr:nth-child(even) td { background: var(--surface2); }
+.tbl tr:last-child td { border-bottom: none; }
+.tbl code { font-family: 'IBM Plex Mono', monospace; font-size: 11px; background: rgba(109,40,217,.07); color: var(--tf); padding: 1px 5px; border-radius: 3px; }
+
+/* ─── PILL BADGES ─── */
+.badge {
+  display: inline-block; font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px; padding: 2px 8px; border-radius: 4px; border: 1px solid;
+}
+.b-tf    { background: var(--tf-bg); color: var(--tf); border-color: var(--tf-border); }
+.b-azure { background: var(--azure-bg); color: var(--azure); border-color: var(--azure-border); }
+.b-green { background: var(--green-bg); color: var(--green); border-color: var(--green-border); }
+.b-amber { background: var(--amber-bg); color: var(--amber); border-color: var(--amber-border); }
+.b-red   { background: var(--red-bg); color: var(--red); border-color: var(--red-border); }
+
+.ic { font-family: 'IBM Plex Mono', monospace; font-size: 12px; background: rgba(109,40,217,.07); color: var(--tf); padding: 1px 6px; border-radius: 3px; border: 1px solid var(--tf-border); }
+
+h3.sh { font-size: 16px; font-weight: 600; margin: 24px 0 10px; }
+h4.sh { font-family: 'IBM Plex Mono', monospace; font-size: 11px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--muted); margin: 20px 0 8px; }
+
+p.para { font-size: 14px; color: var(--ink2); line-height: 1.75; margin-bottom: 12px; }
+ul.prose { padding-left: 20px; margin: 8px 0 14px; }
+ul.prose li { font-size: 13.5px; color: var(--ink2); margin: 5px 0; line-height: 1.65; }
+ul.prose li strong { color: var(--ink); }
+
+/* ─── PROGRESS BAR ─── */
+.progress { position: fixed; top: 0; left: var(--sidebar-w); right: 0; height: 2px; background: var(--rule); z-index: 200; }
+.progress-fill { height: 100%; background: var(--azure); width: 0; transition: width .3s; }
+
+/* mobile */
+@media (max-width: 720px) {
+  .sidebar { position: fixed; left: -240px; transition: left .25s; }
+  .sidebar.open { left: 0; }
+  .section { padding: 24px 18px 60px; }
+  .progress { left: 0; }
+}
+</style>
+</head>
+<body>
+
+<div class="progress"><div class="progress-fill" id="prog"></div></div>
+
+<div class="layout">
+
+<!-- ════════════════ SIDEBAR ════════════════ -->
+<nav class="sidebar" id="sb">
+  <div class="sb-brand">
+    <h2>Terraform &amp;<br>Azure DevOps</h2>
+    <p>// PIPELINE DEEP DIVE</p>
+  </div>
+
+  <div class="sb-section">
+    <div class="sb-label">Setup</div>
+    <a class="sb-link active" onclick="show('s0')"><span class="sb-icon">🗂️</span>Overview<span class="sb-num">00</span></a>
+    <a class="sb-link" onclick="show('s1')"><span class="sb-icon">🔑</span>Service Principal<span class="sb-num">01</span></a>
+    <a class="sb-link" onclick="show('s2')"><span class="sb-icon">🗄️</span>Remote State<span class="sb-num">02</span></a>
+    <a class="sb-link" onclick="show('s3')"><span class="sb-icon">📦</span>Variable Groups<span class="sb-num">03</span></a>
+  </div>
+
+  <div class="sb-section">
+    <div class="sb-label">Terraform HCL</div>
+    <a class="sb-link" onclick="show('s4')"><span class="sb-icon">📝</span>Variables.tf<span class="sb-num">04</span></a>
+    <a class="sb-link" onclick="show('s5')"><span class="sb-icon">⚙️</span>Locals &amp; Naming<span class="sb-num">05</span></a>
+    <a class="sb-link" onclick="show('s6')"><span class="sb-icon">🔌</span>Provider &amp; Backend<span class="sb-num">06</span></a>
+    <a class="sb-link" onclick="show('s7')"><span class="sb-icon">🧩</span>Resources (main.tf)<span class="sb-num">07</span></a>
+  </div>
+
+  <div class="sb-section">
+    <div class="sb-label">Pipeline Stages</div>
+    <a class="sb-link" onclick="show('s8')"><span class="sb-icon">✅</span>Stage 1: Validate<span class="sb-num">08</span></a>
+    <a class="sb-link" onclick="show('s9')"><span class="sb-icon">🔄</span>Stage 2: Init<span class="sb-num">09</span></a>
+    <a class="sb-link" onclick="show('s10')"><span class="sb-icon">📋</span>Stage 3: Plan<span class="sb-num">10</span></a>
+    <a class="sb-link" onclick="show('s11')"><span class="sb-icon">✋</span>Stage 4: Approve<span class="sb-num">11</span></a>
+    <a class="sb-link" onclick="show('s12')"><span class="sb-icon">🚀</span>Stage 5: Apply<span class="sb-num">12</span></a>
+    <a class="sb-link" onclick="show('s13')"><span class="sb-icon">📊</span>Stage 6: Output<span class="sb-num">13</span></a>
+    <a class="sb-link" onclick="show('s14')"><span class="sb-icon">🌐</span>Multi-Env Promotion<span class="sb-num">14</span></a>
+  </div>
+
+  <div class="sb-section">
+    <div class="sb-label">Reference</div>
+    <a class="sb-link" onclick="show('s15')"><span class="sb-icon">📐</span>Full YAML<span class="sb-num">15</span></a>
+    <a class="sb-link" onclick="show('s16')"><span class="sb-icon">🔭</span>Troubleshooting<span class="sb-num">16</span></a>
+  </div>
+</nav>
+
+<!-- ════════════════ MAIN ════════════════ -->
+<main class="main" id="main">
+
+<!-- ══ S0: OVERVIEW ══ -->
+<div class="section active" id="s0">
+  <div class="eyebrow">Section 00 · Start Here</div>
+  <h1 class="section-title">How the Pipeline Works</h1>
+  <p class="section-lead">Every Terraform deployment through Azure DevOps follows a strict six-stage sequence. Each stage has a specific purpose. None can be skipped. Understanding <em>why</em> each stage exists is more important than just knowing the YAML syntax.</p>
+
+  <div class="callout info">
+    <span class="callout-icon">📌</span>
+    <div>This guide uses a single prefix variable <strong class="ic">TF_VAR_prefix</strong> = <strong class="ic">myco</strong> that flows into every resource name. All resource names, state keys, and pipeline variable references derive from this one value.</div>
+  </div>
+
+  <h3 class="sh">The Six-Stage Pipeline at a Glance</h3>
+  <table class="tbl">
+    <tr><th>#</th><th>Stage</th><th>Tool / Command</th><th>Purpose</th><th>Auto or Manual?</th></tr>
+    <tr><td><span class="badge b-azure">01</span></td><td>Validate</td><td><code>terraform validate</code>, <code>fmt</code>, checkov</td><td>Catch syntax and security errors before any cloud API is called</td><td>Auto (every PR)</td></tr>
+    <tr><td><span class="badge b-tf">02</span></td><td>Init</td><td><code>terraform init</code></td><td>Download providers, configure remote state backend</td><td>Auto</td></tr>
+    <tr><td><span class="badge b-tf">03</span></td><td>Plan</td><td><code>terraform plan -out</code></td><td>Calculate and save exactly what will change — no changes yet</td><td>Auto</td></tr>
+    <tr><td><span class="badge b-amber">04</span></td><td>Approve</td><td>ADO Environment gate</td><td>Human reviews saved plan before anything is deployed</td><td>Manual (Test+Prod)</td></tr>
+    <tr><td><span class="badge b-green">05</span></td><td>Apply</td><td><code>terraform apply saved.tfplan</code></td><td>Execute the exact approved plan against Azure</td><td>Auto (after approval)</td></tr>
+    <tr><td><span class="badge b-azure">06</span></td><td>Output</td><td><code>terraform output</code></td><td>Publish resource endpoints/IDs for downstream pipelines</td><td>Auto</td></tr>
+  </table>
+
+  <h3 class="sh">Key Design Decisions Explained</h3>
+  <div class="sub-steps">
+    <div class="sub-step">
+      <div class="sub-num">A</div>
+      <div>
+        <div class="sub-title">Plan is saved as a pipeline artifact</div>
+        <div class="sub-desc">The <code>-out=plan.tfplan</code> flag saves the plan to a file. The apply stage downloads and uses this exact file. This guarantees that what the reviewer approved is exactly what gets deployed — no drift between approval and execution.</div>
+      </div>
+    </div>
+    <div class="sub-step">
+      <div class="sub-num">B</div>
+      <div>
+        <div class="sub-title">Credentials never appear in YAML</div>
+        <div class="sub-desc">All secrets (<code>ARM_CLIENT_SECRET</code>, storage access keys) are stored in Azure DevOps Variable Groups linked to Key Vault. YAML references them with <code>$(VARIABLE_NAME)</code>. Masking is automatic.</div>
+      </div>
+    </div>
+    <div class="sub-step">
+      <div class="sub-num">C</div>
+      <div>
+        <div class="sub-title">Each environment has its own state file</div>
+        <div class="sub-desc">Dev state lives at <code>dev/terraform.tfstate</code>, prod at <code>prod/terraform.tfstate</code>. A destroy in dev cannot touch prod state. State files are isolated by blob key.</div>
+      </div>
+    </div>
+    <div class="sub-step">
+      <div class="sub-num">D</div>
+      <div>
+        <div class="sub-title">Variables flow from pipeline → Terraform</div>
+        <div class="sub-desc">Pipeline variables are passed to Terraform as environment variables prefixed with <code>TF_VAR_</code>. Terraform automatically reads any env var starting with this prefix as an input variable.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ S1: SERVICE PRINCIPAL ══ -->
+<div class="section" id="s1">
+  <div class="eyebrow">Section 01 · Setup</div>
+  <h1 class="section-title">Service Principal — Pipeline Identity</h1>
+  <p class="section-lead">Before writing a single line of YAML, you need a Service Principal (SP). The SP is the identity your pipeline uses to authenticate to Azure. It is not a human — it has no MFA, no browser, no interactive login. It authenticates using a client ID + secret, like an API key.</p>
+
+  <div class="why-block">
+    <span class="why-icon">🤔</span>
+    <div><strong>Why not use your own account?</strong> Pipelines run unattended at any time of day. If your account requires MFA, the pipeline fails the moment it tries to authenticate. Service Principals are designed for machine-to-machine auth. They can also be given <em>exactly</em> the permissions Terraform needs — no more.</div>
+  </div>
+
+  <h3 class="sh">Step-by-Step: Create the SP</h3>
+  <div class="code-wrap">
+    <div class="code-top">
+      <span class="code-file">📄 scripts/create-service-principal.sh</span>
+      <span class="code-lang">BASH</span>
+    </div>
+    <div class="code-pre"><pre><span class="c">#!/bin/bash
+# ──────────────────────────────────────────────────────
+# Run this ONCE before setting up the pipeline.
+# Save all output — you need it for the variable group.
+# ──────────────────────────────────────────────────────</span>
+
+PREFIX=<span class="s">"myco"</span>                     <span class="c"># Our global prefix variable</span>
+SUBSCRIPTION_ID=$(az account show --query id -o tsv)
+SP_NAME=<span class="s">"sp-${PREFIX}-terraform"</span>   <span class="c"># Naming: sp-myco-terraform</span>
+
+<span class="c"># 1. Create the SP with Contributor on the subscription</span>
+az ad sp create-for-rbac \
+  --name <span class="v">$SP_NAME</span> \
+  --role Contributor \
+  --scopes /subscriptions/<span class="v">$SUBSCRIPTION_ID</span> \
+  --output json
+
+<span class="c"># OUTPUT you must save:
+# {
+#   "appId":       "xxxxxxxx-..."   → ARM_CLIENT_ID
+#   "displayName": "sp-myco-terraform"
+#   "password":    "xxxxxxxx-..."   → ARM_CLIENT_SECRET
+#   "tenant":      "xxxxxxxx-..."   → ARM_TENANT_ID
+# }</span>
+
+<span class="c"># 2. Grant Key Vault Secrets User role (to read TF secrets)</span>
+SP_OBJ_ID=$(az ad sp list \
+  --display-name <span class="v">$SP_NAME</span> \
+  --query "[0].id" -o tsv)
+
+az role assignment create \
+  --assignee-object-id <span class="v">$SP_OBJ_ID</span> \
+  --role <span class="s">"Key Vault Secrets Officer"</span> \
+  --scope /subscriptions/<span class="v">$SUBSCRIPTION_ID</span>
+
+<span class="c"># 3. Grant Storage Blob Data Contributor (for state locking)</span>
+az role assignment create \
+  --assignee-object-id <span class="v">$SP_OBJ_ID</span> \
+  --role <span class="s">"Storage Blob Data Contributor"</span> \
+  --scope /subscriptions/<span class="v">$SUBSCRIPTION_ID</span>
+
+echo <span class="s">"Service Principal created: $SP_NAME"</span>
+echo <span class="s">"ARM_SUBSCRIPTION_ID: $SUBSCRIPTION_ID"</span></pre></div>
+  </div>
+
+  <h3 class="sh">What Happens Internally</h3>
+  <div class="sub-steps">
+    <div class="sub-step">
+      <div class="sub-num">1</div>
+      <div>
+        <div class="sub-title">Azure creates an App Registration in Azure AD</div>
+        <div class="sub-desc">The SP is backed by an App Registration. The <code>appId</code> is its client ID — like a username. The <code>password</code> is its client secret — like a password. Together they form credentials.</div>
+      </div>
+    </div>
+    <div class="sub-step">
+      <div class="sub-num">2</div>
+      <div>
+        <div class="sub-title">Role assignment grants Contributor on subscription</div>
+        <div class="sub-desc">Contributor lets Terraform create/modify/delete resources but not manage role assignments. If you need Terraform to assign RBAC roles (e.g., for Managed Identities), also grant <code>User Access Administrator</code> at subscription scope.</div>
+      </div>
+    </div>
+    <div class="sub-step">
+      <div class="sub-num">3</div>
+      <div>
+        <div class="sub-title">Pipeline uses four ARM environment variables</div>
+        <div class="sub-desc">The azurerm Terraform provider reads <code>ARM_CLIENT_ID</code>, <code>ARM_CLIENT_SECRET</code>, <code>ARM_SUBSCRIPTION_ID</code>, and <code>ARM_TENANT_ID</code> automatically when they are set as environment variables. No <code>provider</code> block credentials needed.</div>
+      </div>
+    </div>
+  </div>
+
+  <table class="tbl">
+    <tr><th>Variable Name</th><th>Source</th><th>Where Used</th><th>Secret?</th></tr>
+    <tr><td><code>ARM_CLIENT_ID</code></td><td>SP <code>appId</code></td><td>Azure provider auth</td><td>No</td></tr>
+    <tr><td><code>ARM_CLIENT_SECRET</code></td><td>SP <code>password</code></td><td>Azure provider auth</td><td>Yes ⛔</td></tr>
+    <tr><td><code>ARM_SUBSCRIPTION_ID</code></td><td><code>az account show</code></td><td>Azure provider scope</td><td>No</td></tr>
+    <tr><td><code>ARM_TENANT_ID</code></td><td>SP <code>tenant</code></td><td>Azure AD auth</td><td>No</td></tr>
+  </table>
+
+  <div class="callout warn">
+    <span class="callout-icon">⚠️</span>
+    <div><strong>Rotate the secret regularly.</strong> SP secrets have a maximum lifetime of 2 years in Azure AD. Set a calendar reminder. Store the current secret in Azure Key Vault and link the ADO variable group to KV for automatic retrieval.</div>
+  </div>
+</div>
+
+<!-- ══ S2: REMOTE STATE ══ -->
+<div class="section" id="s2">
+  <div class="eyebrow">Section 02 · Setup</div>
+  <h1 class="section-title">Remote State — The Memory of Terraform</h1>
+  <p class="section-lead">Terraform's state file (<span class="ic">terraform.tfstate</span>) records every resource it manages. Without it, Terraform has no idea what exists. Remote state in Azure Blob Storage makes this file shared, locked, and versioned.</p>
+
+  <div class="why-block">
+    <span class="why-icon">🤔</span>
+    <div><strong>Why remote state?</strong> Local state only exists on your laptop. The pipeline runs on a fresh agent every time — your local state is invisible to it. Remote state in a Blob storage account means every pipeline run and every team member sees the same state. Blob lease = automatic lock: two simultaneous applies cannot corrupt the same state file.</div>
+  </div>
+
+  <h3 class="sh">Bootstrap Script — Run Once</h3>
+  <div class="code-wrap">
+    <div class="code-top">
+      <span class="code-file">📄 scripts/bootstrap-state.sh</span>
+      <span class="code-lang">BASH</span>
+    </div>
+    <div class="code-pre"><pre><span class="c">#!/bin/bash
+# ──────────────────────────────────────────────────────
+# Run ONCE before any terraform commands.
+# This creates the storage that holds all state files.
+# Cannot be managed by Terraform itself (chicken-and-egg).
+# ──────────────────────────────────────────────────────</span>
+
+PREFIX=<span class="s">"myco"</span>
+LOCATION=<span class="s">"eastus"</span>
+
+<span class="c"># All state infra uses the prefix in names</span>
+STATE_RG=<span class="s">"${PREFIX}-tfstate-rg"</span>          <span class="c"># myco-tfstate-rg</span>
+STATE_SA=<span class="s">"${PREFIX}terraformstate"</span>        <span class="c"># mycoterraformstate</span>
+STATE_CONTAINER=<span class="s">"tfstate"</span>
+
+<span class="c"># Step 1: Resource group for state infrastructure</span>
+az group create \
+  --name <span class="v">$STATE_RG</span> \
+  --location <span class="v">$LOCATION</span> \
+  --tags ManagedBy=Manual Project=<span class="v">$PREFIX</span> Purpose=TerraformState
+
+<span class="c"># Step 2: Storage account — LRS is sufficient for state
+# (state is recreatable from actual infrastructure)</span>
+az storage account create \
+  --name <span class="v">$STATE_SA</span> \
+  --resource-group <span class="v">$STATE_RG</span> \
+  --sku Standard_LRS \
+  --encryption-services blob \
+  --min-tls-version TLS1_2 \
+  --allow-blob-public-access false \
+  --https-only true
+
+<span class="c"># Step 3: Enable versioning — allows state recovery</span>
+az storage blob service-properties update \
+  --account-name <span class="v">$STATE_SA</span> \
+  --enable-versioning true
+
+<span class="c"># Step 4: Container to hold all state files</span>
+az storage container create \
+  --name <span class="v">$STATE_CONTAINER</span> \
+  --account-name <span class="v">$STATE_SA</span>
+
+<span class="c"># Step 5: Get access key for the pipeline variable group</span>
+ACCESS_KEY=$(az storage account keys list \
+  --account-name <span class="v">$STATE_SA</span> \
+  --query "[0].value" -o tsv)
+echo <span class="s">"ARM_ACCESS_KEY (add to vg-state-storage): $ACCESS_KEY"</span></pre></div>
+  </div>
+
+  <h3 class="sh">State File Layout per Environment</h3>
+  <p class="para">Each environment gets a unique key (path) inside the container. They share the container but are completely isolated:</p>
+  <table class="tbl">
+    <tr><th>Environment</th><th>State Key (blob path)</th><th>Description</th></tr>
+    <tr><td><span class="badge b-green">dev</span></td><td><code>dev/eastus/terraform.tfstate</code></td><td>Dev environment, East US region</td></tr>
+    <tr><td><span class="badge b-amber">test</span></td><td><code>test/eastus/terraform.tfstate</code></td><td>Test environment, East US region</td></tr>
+    <tr><td><span class="badge b-amber">test</span></td><td><code>test/canadacentral/terraform.tfstate</code></td><td>Test, Canada Central region</td></tr>
+    <tr><td><span class="badge b-red">prod</span></td><td><code>prod/eastus/terraform.tfstate</code></td><td>Prod environment, East US region</td></tr>
+    <tr><td><span class="badge b-red">prod</span></td><td><code>prod/canadacentral/terraform.tfstate</code></td><td>Prod, Canada Central region</td></tr>
+  </table>
+
+  <div class="callout tip">
+    <span class="callout-icon">💡</span>
+    <div><strong>State locking in action:</strong> When <code>terraform apply</code> starts, it acquires a blob lease on the state file. If another apply starts, it sees the lease and fails immediately with "Error: state already locked." No concurrent corruption is possible.</div>
+  </div>
+</div>
+
+<!-- ══ S3: VARIABLE GROUPS ══ -->
+<div class="section" id="s3">
+  <div class="eyebrow">Section 03 · Setup</div>
+  <h1 class="section-title">Variable Groups — Secrets Without Hardcoding</h1>
+  <p class="section-lead">Azure DevOps Variable Groups store credentials and configuration that your YAML pipeline can reference with <span class="ic">$(VARIABLE_NAME)</span>. Secrets are encrypted at rest and masked in logs automatically.</p>
+
+  <div class="why-block">
+    <span class="why-icon">🤔</span>
+    <div><strong>Why variable groups and not hardcoded values?</strong> If you put secrets in YAML, they live in Git — visible to everyone with repo access, in every commit forever. Variable groups store secrets outside the repo, encrypted, with audit logs on who read them.</div>
+  </div>
+
+  <h3 class="sh">The Three Variable Groups You Need</h3>
+
+  <h4 class="sh">Group 1 — Service Principal credentials</h4>
+  <table class="tbl">
+    <tr><th>Variable</th><th>Value</th><th>Secret?</th><th>Why Needed</th></tr>
+    <tr><td><code>ARM_CLIENT_ID</code></td><td>SP appId GUID</td><td>No</td><td>Azure provider client ID</td></tr>
+    <tr><td><code>ARM_CLIENT_SECRET</code></td><td>SP password</td><td>Yes ⛔</td><td>Azure provider authentication</td></tr>
+    <tr><td><code>ARM_SUBSCRIPTION_ID</code></td><td>Subscription GUID</td><td>No</td><td>Scopes all resources</td></tr>
+    <tr><td><code>ARM_TENANT_ID</code></td><td>AAD tenant GUID</td><td>No</td><td>Azure AD authentication</td></tr>
+  </table>
+
+  <h4 class="sh">Group 2 — State storage</h4>
+  <table class="tbl">
+    <tr><th>Variable</th><th>Value</th><th>Secret?</th><th>Why Needed</th></tr>
+    <tr><td><code>TF_STATE_SA_NAME</code></td><td>mycoterraformstate</td><td>No</td><td>Backend init parameter</td></tr>
+    <tr><td><code>TF_STATE_RG_NAME</code></td><td>myco-tfstate-rg</td><td>No</td><td>Backend init parameter</td></tr>
+    <tr><td><code>ARM_ACCESS_KEY</code></td><td>Storage account key</td><td>Yes ⛔</td><td>Authenticates Terraform to state storage</td></tr>
+  </table>
+
+  <h4 class="sh">Group 3 — Terraform input variables (per environment)</h4>
+  <table class="tbl">
+    <tr><th>Variable</th><th>Dev Value</th><th>Prod Value</th><th>Passed To Terraform As</th></tr>
+    <tr><td><code>TF_VAR_prefix</code></td><td>myco</td><td>myco</td><td><code>var.prefix</code></td></tr>
+    <tr><td><code>TF_VAR_environment</code></td><td>dev</td><td>prod</td><td><code>var.environment</code></td></tr>
+    <tr><td><code>TF_VAR_location</code></td><td>eastus</td><td>eastus</td><td><code>var.location</code></td></tr>
+    <tr><td><code>TF_VAR_vm_size</code></td><td>Standard_B2s</td><td>Standard_D4s_v3</td><td><code>var.vm_size</code></td></tr>
+    <tr><td><code>TF_VAR_app_service_sku</code></td><td>B1</td><td>P1v3</td><td><code>var.app_service_sku</code></td></tr>
+  </table>
+
+  <div class="callout info">
+    <span class="callout-icon">📌</span>
+    <div><strong>TF_VAR_ prefix magic:</strong> When Terraform runs, it automatically reads any environment variable starting with <code>TF_VAR_</code> as an input variable. So <code>TF_VAR_environment=dev</code> maps directly to <code>var.environment</code> in your HCL — no extra YAML plumbing needed.</div>
+  </div>
+
+  <h3 class="sh">Linking a Variable Group to Azure Key Vault</h3>
+  <div class="code-wrap">
+    <div class="code-top">
+      <span class="code-file">📌 Azure DevOps → Pipelines → Library → Link secrets from Azure KV</span>
+      <span class="code-lang">ADO UI</span>
+    </div>
+    <div class="code-pre"><pre><span class="c"># When you link a variable group to Key Vault:
+# 1. The variable value is fetched from KV at pipeline runtime
+# 2. It is never stored in ADO — always pulled fresh
+# 3. Rotating the secret in KV automatically rotates the pipeline's value
+# 4. ADO uses a service connection to read from KV (SP needs KV Secrets User role)
+
+# Variable group name: vg-prod-keyvault
+# Key Vault name:      kv-myco-prod-eus
+# Variables to sync:
+#   - sql-admin-password   → TF_VAR_sql_password
+#   - vm-ssh-public-key    → TF_VAR_ssh_public_key</span></pre></div>
+  </div>
+</div>
+
+<!-- ══ S4: VARIABLES.TF ══ -->
+<div class="section" id="s4">
+  <div class="eyebrow">Section 04 · Terraform HCL</div>
+  <h1 class="section-title">variables.tf — The Input Contract</h1>
+  <p class="section-lead">Every value that changes between environments is declared as a variable. <span class="ic">variables.tf</span> is a contract: it declares what inputs the Terraform configuration requires, their types, descriptions, defaults, and validation rules.</p>
+
+  <div class="why-block">
+    <span class="why-icon">🤔</span>
+    <div><strong>Why declare every variable?</strong> Without <code>variables.tf</code>, you'd hardcode values inside resources. That means copying the entire codebase for each environment. With variables, one codebase works for dev, test, and prod — only the variable <em>values</em> differ.</div>
+  </div>
+
+  <div class="code-wrap">
+    <div class="code-top">
+      <span class="code-file">📄 environments/dev/variables.tf — complete file</span>
+      <span class="code-lang">HCL</span>
+    </div>
+    <div class="code-pre"><pre><span class="c"># ═══════════════════════════════════════════════════════════════
+# IDENTITY VARIABLES
+# These define who we are and where we deploy.
+# ═══════════════════════════════════════════════════════════════</span>
+
+<span class="k">variable</span> <span class="n">"prefix"</span> {
+  type        = <span class="f">string</span>
+  description = <span class="s">"Short prefix for all resource names. Used in every resource name."</span>
+
+  <span class="c"># Validation: 2-6 chars, lowercase letters only
+  # Enforced at plan time — fails before any API call</span>
+  <span class="k">validation</span> {
+    condition = (
+      <span class="f">length</span>(<span class="v">var.prefix</span>) >= 2 &&
+      <span class="f">length</span>(<span class="v">var.prefix</span>) <= 6 &&
+      <span class="f">can</span>(<span class="f">regex</span>(<span class="s">"^[a-z0-9]+$"</span>, <span class="v">var.prefix</span>))
+    )
+    error_message = <span class="s">"Prefix must be 2-6 lowercase alphanumeric characters."</span>
+  }
+}
+
+<span class="k">variable</span> <span class="n">"environment"</span> {
+  type        = <span class="f">string</span>
+  description = <span class="s">"Deployment environment. Controls resource sizing and security posture."</span>
+
+  <span class="k">validation</span> {
+    condition     = <span class="f">contains</span>([<span class="s">"dev"</span>, <span class="s">"test"</span>, <span class="s">"prod"</span>], <span class="v">var.environment</span>)
+    error_message = <span class="s">"environment must be one of: dev, test, prod."</span>
+  }
+}
+
+<span class="c"># ═══════════════════════════════════════════════════════════════
+# REGION VARIABLES
+# ═══════════════════════════════════════════════════════════════</span>
+
+<span class="k">variable</span> <span class="n">"location"</span> {
+  type        = <span class="f">string</span>
+  description = <span class="s">"Primary Azure region for this deployment."</span>
+  default     = <span class="s">"eastus"</span>
+}
+
+<span class="k">variable</span> <span class="n">"secondary_location"</span> {
+  type        = <span class="f">string</span>
+  description = <span class="s">"Secondary region for test/prod multi-region deployments."</span>
+  default     = <span class="s">"canadacentral"</span>
+}
+
+<span class="c"># ═══════════════════════════════════════════════════════════════
+# APP SERVICE VARIABLES
+# ═══════════════════════════════════════════════════════════════</span>
+
+<span class="k">variable</span> <span class="n">"app_service_sku"</span> {
+  type        = <span class="f">string</span>
+  description = <span class="s">"App Service Plan SKU. B1 for dev, S1 for test, P1v3 for prod."</span>
+  default     = <span class="s">"B1"</span>
+
+  <span class="k">validation</span> {
+    condition = <span class="f">contains</span>(
+      [<span class="s">"B1"</span>,<span class="s">"B2"</span>,<span class="s">"B3"</span>,<span class="s">"S1"</span>,<span class="s">"S2"</span>,<span class="s">"S3"</span>,<span class="s">"P1v3"</span>,<span class="s">"P2v3"</span>],
+      <span class="v">var.app_service_sku</span>
+    )
+    error_message = <span class="s">"Invalid App Service SKU."</span>
+  }
+}
+
+<span class="k">variable</span> <span class="n">"app_count"</span> {
+  type        = <span class="f">number</span>
+  description = <span class="s">"Number of Web Apps to create. Defaults to 5."</span>
+  default     = 5
+}
+
+<span class="c"># ═══════════════════════════════════════════════════════════════
+# VIRTUAL MACHINE VARIABLES
+# ═══════════════════════════════════════════════════════════════</span>
+
+<span class="k">variable</span> <span class="n">"vm_size"</span> {
+  type        = <span class="f">string</span>
+  description = <span class="s">"Azure VM size. Differs per environment for cost control."</span>
+  default     = <span class="s">"Standard_B2s"</span>
+}
+
+<span class="k">variable</span> <span class="n">"vm_count"</span> {
+  type        = <span class="f">number</span>
+  description = <span class="s">"Number of VMs to create."</span>
+  default     = 5
+}
+
+<span class="k">variable</span> <span class="n">"vm_admin_username"</span> {
+  type        = <span class="f">string</span>
+  description = <span class="s">"Admin username for all VMs. SSH-key auth only, no password."</span>
+  default     = <span class="s">"azureadmin"</span>
+}
+
+<span class="k">variable</span> <span class="n">"ssh_public_key"</span> {
+  type        = <span class="f">string</span>
+  description = <span class="s">"SSH public key for VM access. Sourced from Key Vault in pipeline."</span>
+  sensitive   = <span class="k">true</span>   <span class="c"># Masked in plan output and logs</span>
+}
+
+<span class="c"># ═══════════════════════════════════════════════════════════════
+# STORAGE VARIABLES
+# ═══════════════════════════════════════════════════════════════</span>
+
+<span class="k">variable</span> <span class="n">"storage_replication"</span> {
+  type        = <span class="f">string</span>
+  description = <span class="s">"Storage replication type. LRS for dev/test, GRS for prod."</span>
+  default     = <span class="s">"LRS"</span>
+
+  <span class="k">validation</span> {
+    condition     = <span class="f">contains</span>([<span class="s">"LRS"</span>,<span class="s">"GRS"</span>,<span class="s">"ZRS"</span>,<span class="s">"GZRS"</span>], <span class="v">var.storage_replication</span>)
+    error_message = <span class="s">"storage_replication must be LRS, GRS, ZRS, or GZRS."</span>
+  }
+}
+
+<span class="k">variable</span> <span class="n">"storage_count"</span> {
+  type        = <span class="f">number</span>
+  description = <span class="s">"Number of storage accounts to create."</span>
+  default     = 5
+}
+
+<span class="c"># ═══════════════════════════════════════════════════════════════
+# APIM VARIABLES
+# ═══════════════════════════════════════════════════════════════</span>
+
+<span class="k">variable</span> <span class="n">"apim_sku"</span> {
+  type        = <span class="f">string</span>
+  description = <span class="s">"APIM SKU. Developer_1 for non-prod, Standard_1 for prod."</span>
+  default     = <span class="s">"Developer_1"</span>
+}
+
+<span class="k">variable</span> <span class="n">"apim_publisher_email"</span> {
+  type        = <span class="f">string</span>
+  description = <span class="s">"Publisher email for APIM notifications."</span>
+}
+
+<span class="c"># ═══════════════════════════════════════════════════════════════
+# SQL VARIABLES
+# ═══════════════════════════════════════════════════════════════</span>
+
+<span class="k">variable</span> <span class="n">"sql_sku"</span> {
+  type        = <span class="f">string</span>
+  description = <span class="s">"SQL Database SKU. S0 for dev, S1 for test, P1 for prod."</span>
+  default     = <span class="s">"S0"</span>
+}
+
+<span class="k">variable</span> <span class="n">"sql_max_gb"</span> {
+  type        = <span class="f">number</span>
+  description = <span class="s">"Maximum storage size in GB for the SQL database."</span>
+  default     = 32
+}
+
+<span class="k">variable</span> <span class="n">"sql_admin_login"</span> {
+  type        = <span class="f">string</span>
+  description = <span class="s">"SQL Server administrator login name."</span>
+  default     = <span class="s">"sqladmin"</span>
+}
+
+<span class="k">variable</span> <span class="n">"sql_admin_password"</span> {
+  type        = <span class="f">string</span>
+  description = <span class="s">"SQL admin password. Always sourced from Key Vault, never hardcoded."</span>
+  sensitive   = <span class="k">true</span>
+}
+
+<span class="c"># ═══════════════════════════════════════════════════════════════
+# TAGS (applied to every resource)
+# ═══════════════════════════════════════════════════════════════</span>
+
+<span class="k">variable</span> <span class="n">"tags"</span> {
+  type        = <span class="f">map(string)</span>
+  description = <span class="s">"Additional tags merged with common tags on all resources."</span>
+  default     = {}
+}</pre></div>
+  </div>
+
+  <div class="callout tip">
+    <span class="callout-icon">💡</span>
+    <div><strong>sensitive = true</strong> masks the variable value in <code>terraform plan</code> and <code>terraform apply</code> output. It also prevents the value from being printed in error messages. Always use it for passwords, keys, and certificates.</div>
+  </div>
+</div>
+
+<!-- ══ S5: LOCALS & NAMING ══ -->
+<div class="section" id="s5">
+  <div class="eyebrow">Section 05 · Terraform HCL</div>
+  <h1 class="section-title">Locals — The Naming Convention Engine</h1>
+  <p class="section-lead">Locals compute derived values from variables. The <span class="ic">locals</span> block is where the naming convention lives. Every resource name is derived here — nothing is typed by hand inside a resource block.</p>
+
+  <div class="why-block">
+    <span class="why-icon">🤔</span>
+    <div><strong>Why locals instead of just typing names?</strong> If you type <code>"myco-dev-eus-app-1"</code> in 20 places and need to change the prefix, you change 20 places. With locals, you change one variable and all 20 derived names update automatically.</div>
+  </div>
+
+  <div class="code-wrap">
+    <div class="code-top">
+      <span class="code-file">📄 environments/dev/main.tf — locals block</span>
+      <span class="code-lang">HCL</span>
+    </div>
+    <div class="code-pre"><pre><span class="k">locals</span> {
+  <span class="c"># ── REGION SHORTCODES ──────────────────────────────────────────
+  # Compact 3-letter codes keep names within Azure limits</span>
+  region_short = {
+    eastus        = <span class="s">"eus"</span>
+    canadacentral = <span class="s">"cac"</span>
+    westus2       = <span class="s">"wus"</span>
+    northeurope   = <span class="s">"neu"</span>
+  }
+
+  <span class="c"># Resolve the current location's shortcode</span>
+  loc = <span class="v">local.region_short</span>[<span class="v">var.location</span>]
+
+  <span class="c"># ── BASE NAME — every resource name derives from this ──────────
+  # Pattern: {prefix}-{environment}-{region}
+  # Example: myco-dev-eus</span>
+  base = <span class="s">"${var.prefix}-${var.environment}-${local.loc}"</span>
+
+  <span class="c"># ── INDIVIDUAL RESOURCE NAMES ─────────────────────────────────</span>
+  rg_name   = <span class="s">"rg-${local.base}"</span>          <span class="c"># rg-myco-dev-eus</span>
+  vnet_name = <span class="s">"vnet-${local.base}"</span>        <span class="c"># vnet-myco-dev-eus</span>
+  kv_name   = <span class="s">"kv-${local.base}"</span>          <span class="c"># kv-myco-dev-eus</span>
+  law_name  = <span class="s">"law-${local.base}"</span>         <span class="c"># law-myco-dev-eus</span>
+  asp_name  = <span class="s">"asp-${local.base}"</span>         <span class="c"># asp-myco-dev-eus</span>
+  ai_name   = <span class="s">"ai-${local.base}"</span>          <span class="c"># ai-myco-dev-eus</span>
+  apim_name = <span class="s">"apim-${local.base}"</span>        <span class="c"># apim-myco-dev-eus</span>
+  sql_name  = <span class="s">"sql-${local.base}"</span>         <span class="c"># sql-myco-dev-eus</span>
+  db_name   = <span class="s">"sqldb-${local.base}"</span>       <span class="c"># sqldb-myco-dev-eus</span>
+
+  <span class="c"># ── LISTS: 5 App Services ─────────────────────────────────────
+  # for expression generates a list from a range
+  # range(1, 6) = [1, 2, 3, 4, 5]</span>
+  app_names = [<span class="k">for</span> i <span class="k">in</span> <span class="f">range</span>(1, <span class="v">var.app_count</span> + 1) :
+    <span class="s">"app-${local.base}-${i}"</span>             <span class="c"># app-myco-dev-eus-1 … 5</span>
+  ]
+
+  <span class="c"># ── LISTS: 5 VMs ──────────────────────────────────────────────</span>
+  vm_names = [<span class="k">for</span> i <span class="k">in</span> <span class="f">range</span>(1, <span class="v">var.vm_count</span> + 1) :
+    <span class="s">"vm-${local.base}-${i}"</span>              <span class="c"># vm-myco-dev-eus-1 … 5</span>
+  ]
+
+  <span class="c"># ── LISTS: 5 Storage Accounts ────────────────────────────────
+  # Storage names: lowercase, no hyphens, max 24 chars
+  # Pattern: {prefix}{env}{region}st{n}
+  # Example: mycodeveussa1</span>
+  storage_names = [<span class="k">for</span> i <span class="k">in</span> <span class="f">range</span>(1, <span class="v">var.storage_count</span> + 1) :
+    <span class="f">lower</span>(<span class="s">"${var.prefix}${var.environment}${local.loc}st${i}"</span>)
+  ]
+
+  <span class="c"># ── COMMON TAGS — merged onto every resource ──────────────────</span>
+  common_tags = <span class="f">merge</span>(<span class="v">var.tags</span>, {
+    Environment = <span class="v">var.environment</span>
+    Region      = <span class="v">var.location</span>
+    ManagedBy   = <span class="s">"Terraform"</span>
+    Project     = <span class="v">var.prefix</span>
+    Pipeline    = <span class="s">"azure-devops"</span>
+  })
+
+  <span class="c"># ── ENVIRONMENT-CONDITIONAL values ────────────────────────────
+  # Boolean flags used in resource blocks to toggle features</span>
+  is_prod      = <span class="v">var.environment</span> == <span class="s">"prod"</span>
+  is_non_prod  = <span class="v">var.environment</span> != <span class="s">"prod"</span>
+
+  <span class="c"># Backup retention: 7 days for non-prod, 35 for prod</span>
+  backup_days  = <span class="v">local.is_prod</span> ? 35 : 7
+
+  <span class="c"># Storage replication driven by environment if not overridden</span>
+  storage_rep  = <span class="v">local.is_prod</span> ? <span class="s">"GRS"</span> : <span class="v">var.storage_replication</span>
+}</pre></div>
+  </div>
+
+  <div class="callout info">
+    <span class="callout-icon">📌</span>
+    <div>Changing <code>var.prefix</code> from <code>myco</code> to <code>acme</code> instantly renames every single resource — all 5 App Services, all 5 VMs, all 5 storage accounts, APIM, SQL, Key Vault — without touching any resource block. This is the power of derived naming.</div>
+  </div>
+</div>
+
+<!-- ══ S6: PROVIDER & BACKEND ══ -->
+<div class="section" id="s6">
+  <div class="eyebrow">Section 06 · Terraform HCL</div>
+  <h1 class="section-title">Provider &amp; Backend Configuration</h1>
+  <p class="section-lead">The <span class="ic">backend.tf</span> file tells Terraform two things: what providers to download and where to store state. These are the first things <span class="ic">terraform init</span> reads.</p>
+
+  <div class="code-wrap">
+    <div class="code-top">
+      <span class="code-file">📄 environments/dev/backend.tf — complete file</span>
+      <span class="code-lang">HCL</span>
+    </div>
+    <div class="code-pre"><pre><span class="k">terraform</span> {
+  <span class="c"># ── TERRAFORM VERSION CONSTRAINT ──────────────────────────────
+  # Prevents running with an incompatible version.
+  # ~> 1.6 means: >= 1.6.0 AND < 2.0.0</span>
+  required_version = <span class="s">"~> 1.6"</span>
+
+  <span class="c"># ── PROVIDER REQUIREMENTS ─────────────────────────────────────
+  # Declares which providers to download during terraform init.
+  # Version pinned to avoid breaking changes from provider updates.</span>
+  <span class="k">required_providers</span> {
+    azurerm = {
+      source  = <span class="s">"hashicorp/azurerm"</span>
+      version = <span class="s">"~> 3.90"</span>   <span class="c"># pin minor series, allow patches</span>
+    }
+    random = {
+      source  = <span class="s">"hashicorp/random"</span>
+      version = <span class="s">"~> 3.5"</span>
+    }
+  }
+
+  <span class="c"># ── REMOTE STATE BACKEND ──────────────────────────────────────
+  # Stores terraform.tfstate in Azure Blob Storage.
+  # The KEY is the unique identifier for this env's state.
+  # Each environment uses a different key — state is isolated.
+  #
+  # ARM_ACCESS_KEY env var provides auth (from pipeline variable group).
+  # No credentials appear here in plain text.</span>
+  backend <span class="s">"azurerm"</span> {
+    resource_group_name  = <span class="s">"myco-tfstate-rg"</span>
+    storage_account_name = <span class="s">"mycoterraformstate"</span>
+    container_name       = <span class="s">"tfstate"</span>
+
+    <span class="c"># This is the UNIQUE key for this environment
+    # dev  → dev/eastus/terraform.tfstate
+    # test → test/eastus/terraform.tfstate
+    # prod → prod/eastus/terraform.tfstate</span>
+    key = <span class="s">"dev/eastus/terraform.tfstate"</span>
+  }
+}
+
+<span class="c"># ── AZURERM PROVIDER CONFIGURATION ────────────────────────────
+# Credentials are NOT placed here.
+# The pipeline sets ARM_CLIENT_ID, ARM_CLIENT_SECRET,
+# ARM_SUBSCRIPTION_ID, ARM_TENANT_ID as env vars.
+# The provider reads them automatically.
+#
+# The features {} block configures Azure-specific behaviors.</span>
+<span class="k">provider</span> <span class="n">"azurerm"</span> {
+  features {
+    <span class="c"># Prevent KV deletion — gives 90-day recovery window</span>
+    key_vault {
+      purge_soft_delete_on_destroy    = <span class="k">false</span>
+      recover_soft_deleted_key_vaults = <span class="k">true</span>
+    }
+
+    <span class="c"># Prevent RG deletion if it still has resources</span>
+    resource_group {
+      prevent_deletion_if_contains_resources = <span class="k">true</span>
+    }
+  }
+}</pre></div>
+  </div>
+
+  <h3 class="sh">What terraform init Does With This File</h3>
+  <div class="sub-steps">
+    <div class="sub-step">
+      <div class="sub-num">1</div>
+      <div>
+        <div class="sub-title">Downloads the azurerm and random providers</div>
+        <div class="sub-desc">Creates a <code>.terraform/</code> directory and downloads the provider binaries from the Terraform Registry. These are cached. The <code>~></code> operator pins the minor version — <code>~> 3.90</code> allows 3.90.1, 3.91.0 but blocks 4.0.0.</div>
+      </div>
+    </div>
+    <div class="sub-step">
+      <div class="sub-num">2</div>
+      <div>
+        <div class="sub-title">Connects to the Azure Blob backend</div>
+        <div class="sub-desc">Reads <code>ARM_ACCESS_KEY</code> from the environment, connects to the storage account, and downloads the current state file. If no state exists yet, it creates an empty one. The blob lease is acquired here.</div>
+      </div>
+    </div>
+    <div class="sub-step">
+      <div class="sub-num">3</div>
+      <div>
+        <div class="sub-title">Creates .terraform.lock.hcl</div>
+        <div class="sub-desc">Records the exact provider versions and checksums. This file should be committed to Git. It ensures every developer and every pipeline run uses identical provider versions — eliminating "works on my machine" provider drift.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ S7: MAIN.TF ══ -->
+<div class="section" id="s7">
+  <div class="eyebrow">Section 07 · Terraform HCL</div>
+  <h1 class="section-title">main.tf — Resource Definitions</h1>
+  <p class="section-lead">Resources are defined using locals for names and variables for configuration. No values are hardcoded. Every name, size, tag, and conditional comes from a variable or local.</p>
+
+  <div class="code-wrap">
+    <div class="code-top">
+      <span class="code-file">📄 environments/dev/main.tf — key resource examples</span>
+      <span class="code-lang">HCL</span>
+    </div>
+    <div class="code-pre"><pre><span class="c"># ── RESOURCE GROUP ─────────────────────────────────────────────
+# Name and location both come from locals/variables.
+# Tags merged from local.common_tags.</span>
+<span class="k">resource</span> <span class="n">"azurerm_resource_group"</span> <span class="n">"main"</span> {
+  name     = <span class="v">local.rg_name</span>       <span class="c"># rg-myco-dev-eus</span>
+  location = <span class="v">var.location</span>        <span class="c"># eastus</span>
+  tags     = <span class="v">local.common_tags</span>   <span class="c"># ManagedBy=Terraform, etc.</span>
+}
+
+<span class="c"># ── APP SERVICE PLAN ───────────────────────────────────────────
+# SKU comes from var.app_service_sku (B1 / S1 / P1v3)
+# One plan hosts all 5 Web Apps — cost efficient</span>
+<span class="k">resource</span> <span class="n">"azurerm_service_plan"</span> <span class="n">"asp"</span> {
+  name                = <span class="v">local.asp_name</span>               <span class="c"># asp-myco-dev-eus</span>
+  resource_group_name = <span class="v">azurerm_resource_group.main.name</span>
+  location            = <span class="v">azurerm_resource_group.main.location</span>
+  os_type             = <span class="s">"Linux"</span>
+  sku_name            = <span class="v">var.app_service_sku</span>           <span class="c"># B1 in dev</span>
+  tags                = <span class="v">local.common_tags</span>
+}
+
+<span class="c"># ── 5 WEB APPS via for_each ────────────────────────────────────
+# local.app_names is a list of 5 names computed by locals.
+# toset() converts list → set (required by for_each).
+# each.key = the app name string (e.g. "app-myco-dev-eus-1")</span>
+<span class="k">resource</span> <span class="n">"azurerm_linux_web_app"</span> <span class="n">"apps"</span> {
+  for_each = <span class="f">toset</span>(<span class="v">local.app_names</span>)
+
+  name                = <span class="v">each.key</span>
+  resource_group_name = <span class="v">azurerm_resource_group.main.name</span>
+  location            = <span class="v">azurerm_resource_group.main.location</span>
+  service_plan_id     = <span class="v">azurerm_service_plan.asp.id</span>
+  tags                = <span class="v">local.common_tags</span>
+
+  site_config {
+    <span class="c"># always_on disabled in dev (B1 SKU doesn't support it)</span>
+    always_on         = <span class="v">var.app_service_sku</span> != <span class="s">"B1"</span>
+    health_check_path = <span class="s">"/health"</span>
+    application_stack {
+      dotnet_version = <span class="s">"8.0"</span>
+    }
+  }
+
+  identity { type = <span class="s">"SystemAssigned"</span> }  <span class="c"># Managed Identity for KV access</span>
+
+  app_settings = {
+    ENVIRONMENT = <span class="v">var.environment</span>        <span class="c"># Injected into app at runtime</span>
+    PREFIX      = <span class="v">var.prefix</span>
+  }
+}
+
+<span class="c"># ── 5 VIRTUAL MACHINES via for_each ────────────────────────────</span>
+<span class="k">resource</span> <span class="n">"azurerm_linux_virtual_machine"</span> <span class="n">"vms"</span> {
+  for_each = <span class="f">toset</span>(<span class="v">local.vm_names</span>)
+
+  name                  = <span class="v">each.key</span>               <span class="c"># vm-myco-dev-eus-1</span>
+  resource_group_name   = <span class="v">azurerm_resource_group.main.name</span>
+  location              = <span class="v">azurerm_resource_group.main.location</span>
+  size                  = <span class="v">var.vm_size</span>             <span class="c"># Standard_B2s in dev</span>
+  admin_username        = <span class="v">var.vm_admin_username</span>
+  network_interface_ids = [<span class="v">azurerm_network_interface.vm_nics</span>[<span class="v">each.key</span>].<span class="v">id</span>]
+  tags                  = <span class="v">local.common_tags</span>
+
+  admin_ssh_key {
+    username   = <span class="v">var.vm_admin_username</span>
+    public_key = <span class="v">var.ssh_public_key</span>     <span class="c"># From Key Vault via pipeline</span>
+  }
+
+  os_disk {
+    caching              = <span class="s">"ReadWrite"</span>
+    storage_account_type = <span class="v">local.is_prod</span> ? <span class="s">"Premium_LRS"</span> : <span class="s">"Standard_LRS"</span>
+  }
+
+  source_image_reference {
+    publisher = <span class="s">"Canonical"</span>
+    offer     = <span class="s">"0001-com-ubuntu-server-jammy"</span>
+    sku       = <span class="s">"22_04-lts"</span>
+    version   = <span class="s">"latest"</span>
+  }
+
+  identity { type = <span class="s">"SystemAssigned"</span> }
+}
+
+<span class="c"># ── 5 STORAGE ACCOUNTS via for_each ────────────────────────────</span>
+<span class="k">resource</span> <span class="n">"azurerm_storage_account"</span> <span class="n">"sa"</span> {
+  for_each = <span class="f">toset</span>(<span class="v">local.storage_names</span>)
+
+  name                     = <span class="v">each.key</span>                 <span class="c"># mycodeveussa1</span>
+  resource_group_name      = <span class="v">azurerm_resource_group.main.name</span>
+  location                 = <span class="v">azurerm_resource_group.main.location</span>
+  account_tier             = <span class="s">"Standard"</span>
+  account_replication_type = <span class="v">local.storage_rep</span>         <span class="c"># LRS or GRS</span>
+  min_tls_version          = <span class="s">"TLS1_2"</span>
+  tags                     = <span class="v">local.common_tags</span>
+
+  blob_properties {
+    versioning_enabled = <span class="k">true</span>
+    delete_retention_policy {
+      days = <span class="v">local.backup_days</span>                        <span class="c"># 7 dev, 35 prod</span>
+    }
+  }
+
+  <span class="k">lifecycle</span> {
+    prevent_destroy = <span class="v">local.is_prod</span>                    <span class="c"># True in prod only</span>
+  }
+}
+
+<span class="c"># ── AZURE SQL ──────────────────────────────────────────────────</span>
+<span class="k">resource</span> <span class="n">"azurerm_mssql_server"</span> <span class="n">"sql"</span> {
+  name                         = <span class="v">local.sql_name</span>
+  resource_group_name          = <span class="v">azurerm_resource_group.main.name</span>
+  location                     = <span class="v">azurerm_resource_group.main.location</span>
+  version                      = <span class="s">"12.0"</span>
+  administrator_login          = <span class="v">var.sql_admin_login</span>
+  administrator_login_password = <span class="v">var.sql_admin_password</span>   <span class="c"># sensitive</span>
+  tags                         = <span class="v">local.common_tags</span>
+}
+
+<span class="k">resource</span> <span class="n">"azurerm_mssql_database"</span> <span class="n">"db"</span> {
+  name        = <span class="v">local.db_name</span>
+  server_id   = <span class="v">azurerm_mssql_server.sql.id</span>
+  sku_name    = <span class="v">var.sql_sku</span>               <span class="c"># S0 / S1 / P1</span>
+  max_size_gb = <span class="v">var.sql_max_gb</span>            <span class="c"># 32 dev, 250 prod</span>
+  tags        = <span class="v">local.common_tags</span>
+}</pre></div>
+  </div>
+</div>
+
+<!-- ══ S8: VALIDATE ══ -->
+<div class="section" id="s8">
+  <div class="eyebrow">Section 08 · Pipeline Stage 1</div>
+  <h1 class="section-title">Stage 1: Validate</h1>
+  <p class="section-lead">The validate stage runs on every pull request and every push. It catches problems before any Azure API is ever called — syntax errors, formatting issues, security misconfigurations, and policy violations. Fast feedback, zero cost.</p>
+
+  <div class="step-flow">
+    <div class="step-row">
+      <div class="step-spine"><div class="step-ball ball-ci">01</div><div class="step-vline"></div></div>
+      <div class="step-content">
+        <div class="step-card">
+          <div class="step-card-header">
+            <h3>terraform fmt -check -recursive</h3>
+            <span class="step-env env-ci">SYNTAX</span>
+          </div>
+          <div class="step-body">
+            <div class="why-block">
+              <span class="why-icon">🤔</span>
+              <div><strong>Why?</strong> Terraform has a canonical formatting standard. <code>fmt -check</code> fails the pipeline if any file is not correctly formatted. This is not cosmetic — it prevents debates about indentation and ensures the codebase is always readable by any engineer.</div>
+            </div>
+            <div class="code-wrap">
+              <div class="code-top"><span class="code-file">YAML step</span><span class="code-lang">YAML</span></div>
+              <div class="code-pre"><pre><span class="k">- script</span>: |
+    <span class="c"># -check: exit non-zero if formatting needed (don't fix, just check)</span>
+    <span class="c"># -recursive: check all .tf files in all subdirectories</span>
+    terraform fmt -check -recursive
+  displayName: <span class="s">'fmt: enforce canonical formatting'</span>
+  workingDirectory: <span class="s">'$(System.DefaultWorkingDirectory)'</span></pre></div>
+            </div>
+            <p class="para">If this fails, the developer runs <code>terraform fmt -recursive</code> locally and commits the formatted files. The pipeline enforces what <code>fmt</code> enforces — there is no negotiation.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="step-row">
+      <div class="step-spine"><div class="step-ball ball-ci">02</div><div class="step-vline"></div></div>
+      <div class="step-content">
+        <div class="step-card">
+          <div class="step-card-header">
+            <h3>terraform init -backend=false</h3>
+            <span class="step-env env-ci">SYNTAX</span>
+          </div>
+          <div class="step-body">
+            <div class="why-block">
+              <span class="why-icon">🤔</span>
+              <div><strong>Why -backend=false?</strong> During validation we only need to check HCL syntax — we don't need to connect to the real Azure state backend. <code>-backend=false</code> skips backend initialization, making this step run in ~5 seconds without needing any credentials.</div>
+            </div>
+            <div class="code-wrap">
+              <div class="code-top"><span class="code-file">YAML step</span><span class="code-lang">YAML</span></div>
+              <div class="code-pre"><pre><span class="k">- script</span>: |
+    <span class="c"># Downloads providers locally without connecting to remote state</span>
+    terraform init -backend=false
+    <span class="c"># Parses all .tf files, checks syntax, validates resource schemas</span>
+    terraform validate
+  displayName: <span class="s">'validate: check HCL syntax and schemas'</span>
+  workingDirectory: <span class="s">'$(System.DefaultWorkingDirectory)/environments/dev'</span></pre></div>
+            </div>
+            <div class="callout tip">
+              <span class="callout-icon">💡</span>
+              <div><code>terraform validate</code> checks more than syntax. It validates that resource arguments match the provider's schema — so if you typo <code>locaton</code> instead of <code>location</code>, it fails here, not after 10 minutes of an apply.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="step-row">
+      <div class="step-spine"><div class="step-ball ball-ci">03</div><div class="step-vline"></div></div>
+      <div class="step-content">
+        <div class="step-card">
+          <div class="step-card-header">
+            <h3>Checkov — IaC Security Scanner</h3>
+            <span class="step-env env-ci">SECURITY</span>
+          </div>
+          <div class="step-body">
+            <div class="why-block">
+              <span class="why-icon">🤔</span>
+              <div><strong>Why?</strong> Checkov scans Terraform code for 1000+ security misconfigurations before they're deployed. Catching "storage account allows public blob access" here costs nothing. Fixing it after a security audit in production costs everything.</div>
+            </div>
+            <div class="code-wrap">
+              <div class="code-top"><span class="code-file">YAML step</span><span class="code-lang">YAML</span></div>
+              <div class="code-pre"><pre><span class="k">- script</span>: |
+    pip install checkov --quiet
+
+    <span class="c"># Scan all Terraform files in the modules and environments dirs
+    # Output JUnit XML so Azure DevOps shows results as test cases</span>
+    checkov \
+      --directory . \
+      --framework terraform \
+      --output junitxml \
+      --output-file-path checkov-results.xml \
+      --soft-fail    <span class="c"># warnings only — change to hard fail for strict mode</span>
+
+  displayName: <span class="s">'checkov: IaC security policy scan'</span>
+  workingDirectory: <span class="s">'$(System.DefaultWorkingDirectory)'</span>
+
+<span class="k">- task</span>: PublishTestResults@2
+  inputs:
+    testResultsFormat: <span class="s">'JUnit'</span>
+    testResultsFiles: <span class="s">'**/checkov-results.xml'</span>
+    testRunTitle: <span class="s">'Checkov Security Scan'</span>
+    failTaskOnFailedTests: false   <span class="c"># soft fail mode</span>
+  displayName: <span class="s">'publish checkov results to ADO test tab'</span></pre></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="step-row">
+      <div class="step-spine"><div class="step-ball ball-ci">04</div></div>
+      <div class="step-content">
+        <div class="step-card">
+          <div class="step-card-header">
+            <h3>TFLint — Provider-Aware Linter</h3>
+            <span class="step-env env-ci">LINT</span>
+          </div>
+          <div class="step-body">
+            <div class="why-block">
+              <span class="why-icon">🤔</span>
+              <div><strong>Why TFLint in addition to validate?</strong> <code>terraform validate</code> only checks syntax. TFLint knows Azure-specific rules: valid VM sizes, deprecated resource types, invalid SKU names. It catches errors that <code>validate</code> misses because validate doesn't call Azure's API.</div>
+            </div>
+            <div class="code-wrap">
+              <div class="code-top"><span class="code-file">YAML step</span><span class="code-lang">YAML</span></div>
+              <div class="code-pre"><pre><span class="k">- script</span>: |
+    curl -s https://raw.githubusercontent.com/terraform-linters/tflint/master/install_linux.sh | bash
+    tflint --init   <span class="c"># downloads azurerm plugin rules</span>
+    tflint --format compact
+  displayName: <span class="s">'tflint: Azure-specific rule validation'</span>
+  workingDirectory: <span class="s">'$(System.DefaultWorkingDirectory)/environments/dev'</span></pre></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ S9: INIT ══ -->
+<div class="section" id="s9">
+  <div class="eyebrow">Section 09 · Pipeline Stage 2</div>
+  <h1 class="section-title">Stage 2: terraform init</h1>
+  <p class="section-lead"><span class="ic">terraform init</span> is the first step of every environment stage. It connects to the real Azure backend, downloads providers, and prepares the working directory for plan and apply.</p>
+
+  <div class="why-block">
+    <span class="why-icon">🤔</span>
+    <div><strong>Why run init again if we ran it in validate?</strong> The validate stage used <code>-backend=false</code> — it never connected to real state. Now we need the real backend. Also, each pipeline job runs on a fresh agent — the <code>.terraform/</code> directory from the validate job is gone.</div>
+  </div>
+
+  <div class="code-wrap">
+    <div class="code-top">
+      <span class="code-file">📄 pipelines/templates/terraform-init.yml</span>
+      <span class="code-lang">YAML</span>
+    </div>
+    <div class="code-pre"><pre><span class="c"># ── This template is called by each environment stage ──────────
+# Parameters allow the same template to work for dev, test, prod</span>
+
+<span class="y">parameters</span>:
+  - <span class="y">name</span>: environment        <span class="c"># "dev" | "test" | "prod"</span>
+    <span class="y">type</span>: string
+  - <span class="y">name</span>: workingDir
+    <span class="y">type</span>: string
+
+<span class="y">steps</span>:
+  <span class="c"># Step 1: Install the exact Terraform version we declared</span>
+  - <span class="y">task</span>: TerraformInstaller@1
+    <span class="y">inputs</span>:
+      <span class="y">terraformVersion</span>: <span class="s">'1.7.0'</span>   <span class="c"># Pin to exact version — no surprises</span>
+    <span class="y">displayName</span>: <span class="s">'Install Terraform 1.7.0'</span>
+
+  <span class="c"># Step 2: terraform init with backend configuration
+  # The backend args OVERRIDE what's in backend.tf
+  # This allows us to use the same backend.tf for all envs
+  # while pointing to different state keys per environment</span>
+  - <span class="y">task</span>: TerraformTaskV4@4
+    <span class="y">displayName</span>: <span class="s">'terraform init — connect to state backend'</span>
+    <span class="y">inputs</span>:
+      <span class="y">provider</span>: azurerm
+      <span class="y">command</span>: init
+      <span class="y">workingDirectory</span>: <span class="s">'${{ parameters.workingDir }}'</span>
+
+      <span class="c"># Service Connection tells the task HOW to auth to Azure</span>
+      <span class="y">backendServiceArm</span>: <span class="s">'SC-Azure-Terraform'</span>
+
+      <span class="c"># Backend config — overrides values in backend.tf
+      # Use $(VG_VARIABLES) from variable groups</span>
+      <span class="y">backendAzureRmResourceGroupName</span>: <span class="s">'$(TF_STATE_RG_NAME)'</span>
+      <span class="y">backendAzureRmStorageAccountName</span>: <span class="s">'$(TF_STATE_SA_NAME)'</span>
+      <span class="y">backendAzureRmContainerName</span>: <span class="s">'tfstate'</span>
+
+      <span class="c"># KEY is the unique blob path for this environment's state
+      # ${{ parameters.environment }} is replaced at pipeline compile time</span>
+      <span class="y">backendAzureRmKey</span>: <span class="s">'${{ parameters.environment }}/eastus/terraform.tfstate'</span>
+    <span class="y">env</span>:
+      ARM_ACCESS_KEY: <span class="s">'$(ARM_ACCESS_KEY)'</span>   <span class="c"># Storage account key from VG</span></pre></div>
+  </div>
+
+  <h3 class="sh">What init Does Step by Step</h3>
+  <div class="sub-steps">
+    <div class="sub-step"><div class="sub-num">1</div><div><div class="sub-title">Reads required_providers block</div><div class="sub-desc">Checks <code>.terraform.lock.hcl</code> for pinned versions. If lock file exists, downloads exactly those versions. If not, resolves version constraints and creates the lock file.</div></div></div>
+    <div class="sub-step"><div class="sub-num">2</div><div><div class="sub-title">Downloads provider binaries</div><div class="sub-desc">Fetches <code>terraform-provider-azurerm</code> and <code>terraform-provider-random</code> from the Terraform Registry and stores them in <code>.terraform/providers/</code>. Verifies checksums.</div></div></div>
+    <div class="sub-step"><div class="sub-num">3</div><div><div class="sub-title">Connects to Azure Blob backend</div><div class="sub-desc">Uses <code>ARM_ACCESS_KEY</code> to authenticate. Downloads the current <code>terraform.tfstate</code> for the environment from the <code>tfstate</code> container at the specified key path.</div></div></div>
+    <div class="sub-step"><div class="sub-num">4</div><div><div class="sub-title">Acquires state lock (blob lease)</div><div class="sub-desc">Attempts to acquire an exclusive lease on the state blob. If another process holds the lease, <code>init</code> fails immediately with "state locked". This prevents concurrent operations from corrupting state.</div></div></div>
+  </div>
+</div>
+
+<!-- ══ S10: PLAN ══ -->
+<div class="section" id="s10">
+  <div class="eyebrow">Section 10 · Pipeline Stage 3</div>
+  <h1 class="section-title">Stage 3: terraform plan</h1>
+  <p class="section-lead"><span class="ic">terraform plan</span> is the most important stage. It computes exactly what will change — no changes are made yet. The plan is saved as a file artifact and published for human review. This is your "preview before purchase."</p>
+
+  <div class="why-block">
+    <span class="why-icon">🤔</span>
+    <div><strong>Why save the plan with -out?</strong> If you run <code>plan</code> in stage 3 and <code>apply</code> in stage 5 (after approval), a fresh plan in stage 5 might produce different results — another PR merged, provider updated, Azure state drifted. The saved plan file is a snapshot: what you approved is exactly what gets applied.</div>
+  </div>
+
+  <div class="code-wrap">
+    <div class="code-top">
+      <span class="code-file">📄 pipelines/templates/terraform-plan.yml</span>
+      <span class="code-lang">YAML</span>
+    </div>
+    <div class="code-pre"><pre><span class="y">parameters</span>:
+  - <span class="y">name</span>: environment
+    <span class="y">type</span>: string
+  - <span class="y">name</span>: workingDir
+    <span class="y">type</span>: string
+
+<span class="y">steps</span>:
+  - <span class="y">template</span>: terraform-init.yml      <span class="c"># Always init before plan</span>
+    <span class="y">parameters</span>:
+      <span class="y">environment</span>: <span class="s">'${{ parameters.environment }}'</span>
+      <span class="y">workingDir</span>: <span class="s">'${{ parameters.workingDir }}'</span>
+
+  - <span class="y">task</span>: TerraformTaskV4@4
+    <span class="y">displayName</span>: <span class="s">'terraform plan — calculate changes'</span>
+    <span class="y">inputs</span>:
+      <span class="y">provider</span>: azurerm
+      <span class="y">command</span>: plan
+      <span class="y">workingDirectory</span>: <span class="s">'${{ parameters.workingDir }}'</span>
+      <span class="y">environmentServiceNameAzureRM</span>: <span class="s">'SC-Azure-Terraform'</span>
+
+      <span class="c"># -out: saves the plan to a file (NOT an artifact yet)
+      # The filename encodes the environment for clarity
+      # -input=false: never prompt for input in CI (would hang)
+      # -var-file: explicit vars file (tfvars loaded automatically but explicit is clearer)</span>
+      <span class="y">commandOptions</span>: >-
+        -out=$(Pipeline.Workspace)/${{ parameters.environment }}.tfplan
+        -input=false
+
+    <span class="c"># Terraform input variables from pipeline variable groups
+    # TF_VAR_* env vars are automatically picked up by Terraform</span>
+    <span class="y">env</span>:
+      ARM_CLIENT_ID:         <span class="s">'$(ARM_CLIENT_ID)'</span>
+      ARM_CLIENT_SECRET:     <span class="s">'$(ARM_CLIENT_SECRET)'</span>
+      ARM_SUBSCRIPTION_ID:   <span class="s">'$(ARM_SUBSCRIPTION_ID)'</span>
+      ARM_TENANT_ID:         <span class="s">'$(ARM_TENANT_ID)'</span>
+      <span class="c"># TF_VAR_ prefix: Terraform reads these as input variables automatically</span>
+      TF_VAR_prefix:         <span class="s">'$(TF_VAR_prefix)'</span>
+      TF_VAR_environment:    <span class="s">'$(TF_VAR_environment)'</span>
+      TF_VAR_location:       <span class="s">'$(TF_VAR_location)'</span>
+      TF_VAR_vm_size:        <span class="s">'$(TF_VAR_vm_size)'</span>
+      TF_VAR_app_service_sku: <span class="s">'$(TF_VAR_app_service_sku)'</span>
+      TF_VAR_sql_admin_password: <span class="s">'$(TF_VAR_sql_admin_password)'</span>
+      TF_VAR_ssh_public_key: <span class="s">'$(TF_VAR_ssh_public_key)'</span>
+
+  <span class="c"># Publish the plan file as a pipeline artifact.
+  # "Pipeline artifact" = stored in ADO, downloadable by later stages.</span>
+  - <span class="y">task</span>: PublishPipelineArtifact@1
+    <span class="y">displayName</span>: <span class="s">'publish plan artifact for review and apply'</span>
+    <span class="y">inputs</span>:
+      <span class="y">targetPath</span>: <span class="s">'$(Pipeline.Workspace)/${{ parameters.environment }}.tfplan'</span>
+      <span class="y">artifact</span>: <span class="s">'plan-${{ parameters.environment }}'</span>
+
+  <span class="c"># Show human-readable plan output in the pipeline log.
+  # terraform show converts binary plan → readable text for reviewers.</span>
+  - <span class="y">script</span>: |
+      terraform show -no-color $(Pipeline.Workspace)/${{ parameters.environment }}.tfplan \
+        > $(Pipeline.Workspace)/plan-summary-${{ parameters.environment }}.txt
+      cat $(Pipeline.Workspace)/plan-summary-${{ parameters.environment }}.txt
+    <span class="y">displayName</span>: <span class="s">'show human-readable plan summary'</span>
+    <span class="y">workingDirectory</span>: <span class="s">'${{ parameters.workingDir }}'</span></pre></div>
+  </div>
+
+  <h3 class="sh">Reading the Plan Output</h3>
+  <div class="sub-steps">
+    <div class="sub-step"><div class="sub-num">+</div><div><div class="sub-title">Resource will be CREATED</div><div class="sub-desc">Green <code>+</code> prefix. A new resource does not yet exist in Azure. All attributes shown are the values Terraform will send to Azure on apply.</div></div></div>
+    <div class="sub-step"><div class="sub-num">~</div><div><div class="sub-title">Resource will be UPDATED in-place</div><div class="sub-desc">Tilde <code>~</code> prefix. Azure resource exists. One or more attributes will change. Old value shown with <code>-</code> line, new with <code>+</code> line. No replacement — the existing resource is modified.</div></div></div>
+    <div class="sub-step"><div class="sub-num">-</div><div><div class="sub-title">Resource will be DESTROYED</div><div class="sub-desc">Red <code>-</code> prefix. This resource will be permanently deleted from Azure. If you see this unexpectedly, <strong>do not approve</strong>. Investigate before proceeding.</div></div></div>
+    <div class="sub-step"><div class="sub-num">⇒</div><div><div class="sub-title">Resource will be REPLACED (destroy then create)</div><div class="sub-desc"><code>-/+</code> prefix. Some attributes cannot be changed in-place (e.g., a VM's name). The old resource is destroyed first, then the new one created. Check for downtime implications.</div></div></div>
+  </div>
+</div>
+
+<!-- ══ S11: APPROVE ══ -->
+<div class="section" id="s11">
+  <div class="eyebrow">Section 11 · Pipeline Stage 4</div>
+  <h1 class="section-title">Stage 4: Approval Gate</h1>
+  <p class="section-lead">No code deploys to test or production without a human reviewing the Terraform plan and clicking Approve. Azure DevOps Environments provide this gate natively — no third-party tooling needed.</p>
+
+  <div class="why-block">
+    <span class="why-icon">🤔</span>
+    <div><strong>Why not just auto-apply everything?</strong> Auto-apply works for dev because dev is disposable. Test and prod serve real users. A plan showing "47 resources to destroy" should never auto-apply — someone must verify that the destroy is intentional. The approval gate is this verification.</div>
+  </div>
+
+  <h3 class="sh">How ADO Environment Approvals Work</h3>
+  <div class="sub-steps">
+    <div class="sub-step"><div class="sub-num">1</div><div><div class="sub-title">Pipeline reaches a deployment job targeting the environment</div><div class="sub-desc">When a pipeline stage has <code>environment: prod</code>, Azure DevOps checks the approval configuration for that environment before running any steps in that job. It pauses and sends notifications.</div></div></div>
+    <div class="sub-step"><div class="sub-num">2</div><div><div class="sub-title">Approvers receive email + Teams/Slack notification</div><div class="sub-desc">Configured approvers (person or group) get a notification with a link to the pipeline run. They click the link, see the plan summary in the pipeline log, and either Approve or Reject with a comment.</div></div></div>
+    <div class="sub-step"><div class="sub-num">3</div><div><div class="sub-title">Apply stage downloads and executes the saved plan</div><div class="sub-desc">After approval, the apply stage runs. It downloads the <code>plan-prod.tfplan</code> artifact from the plan stage. It does NOT re-run plan. It applies exactly the approved plan — bit-for-bit identical.</div></div></div>
+  </div>
+
+  <div class="code-wrap">
+    <div class="code-top">
+      <span class="code-file">📄 Approval gate in pipeline YAML</span>
+      <span class="code-lang">YAML</span>
+    </div>
+    <div class="code-pre"><pre><span class="c"># In the main pipeline YAML, the apply job for prod looks like this:</span>
+- <span class="y">stage</span>: ApplyProd
+  <span class="y">displayName</span>: <span class="s">'Apply — PROD (requires 2 approvals)'</span>
+  <span class="y">dependsOn</span>: PlanProd
+  <span class="y">condition</span>: succeeded()
+  <span class="y">jobs</span>:
+    <span class="c"># deployment job (not regular job) — enables environment gate</span>
+    - <span class="y">deployment</span>: ApplyProdJob
+      <span class="c"># THIS IS THE MAGIC LINE:
+      # "environment: prod" tells ADO to check approvals for the
+      # "prod" environment before running any steps in this job.
+      # If 2 approvals are configured, it waits for 2 people.
+      # If nobody approves within the timeout, the stage fails.</span>
+      <span class="y">environment</span>: prod
+      <span class="y">pool</span>:
+        <span class="y">vmImage</span>: ubuntu-latest
+      <span class="y">strategy</span>:
+        <span class="y">runOnce</span>:
+          <span class="y">deploy</span>:
+            <span class="y">steps</span>:
+              - <span class="y">template</span>: templates/terraform-apply.yml
+                <span class="y">parameters</span>:
+                  <span class="y">environment</span>: prod
+                  <span class="y">workingDir</span>: <span class="s">'environments/prod'</span></pre></div>
+  </div>
+
+  <h3 class="sh">Configuring Approvals in ADO UI</h3>
+  <div class="callout info">
+    <span class="callout-icon">📌</span>
+    <div>Go to <strong>Pipelines → Environments → prod → Approvals and checks → Add → Approvals</strong>. Set: Approvers = your team leads, Required approvers = 2, Timeout = 24 hours, Instructions = "Review the Terraform plan output in the pipeline run before approving."</div>
+  </div>
+
+  <table class="tbl">
+    <tr><th>Environment</th><th>Approval Required</th><th>Min Approvers</th><th>Timeout</th></tr>
+    <tr><td><span class="badge b-green">dev</span></td><td>No — auto-applies on main branch</td><td>—</td><td>—</td></tr>
+    <tr><td><span class="badge b-amber">test</span></td><td>Yes</td><td>1</td><td>8 hours</td></tr>
+    <tr><td><span class="badge b-red">prod</span></td><td>Yes</td><td>2</td><td>24 hours</td></tr>
+  </table>
+</div>
+
+<!-- ══ S12: APPLY ══ -->
+<div class="section" id="s12">
+  <div class="eyebrow">Section 12 · Pipeline Stage 5</div>
+  <h1 class="section-title">Stage 5: terraform apply</h1>
+  <p class="section-lead">Apply executes the exact plan that was reviewed and approved. It communicates with Azure APIs to create, modify, or delete resources. This is the only stage that changes real infrastructure.</p>
+
+  <div class="code-wrap">
+    <div class="code-top">
+      <span class="code-file">📄 pipelines/templates/terraform-apply.yml</span>
+      <span class="code-lang">YAML</span>
+    </div>
+    <div class="code-pre"><pre><span class="y">parameters</span>:
+  - <span class="y">name</span>: environment
+    <span class="y">type</span>: string
+  - <span class="y">name</span>: workingDir
+    <span class="y">type</span>: string
+
+<span class="y">steps</span>:
+  <span class="c"># Step 1: Download the saved plan artifact from the plan stage.
+  # This is the CRITICAL step — we apply exactly what was approved.
+  # The artifact was published by the plan stage with name "plan-{env}".</span>
+  - <span class="y">task</span>: DownloadPipelineArtifact@2
+    <span class="y">displayName</span>: <span class="s">'download approved plan artifact'</span>
+    <span class="y">inputs</span>:
+      <span class="y">buildType</span>: current
+      <span class="y">artifactName</span>: <span class="s">'plan-${{ parameters.environment }}'</span>
+      <span class="y">targetPath</span>: <span class="s">'$(Pipeline.Workspace)/plan'</span>
+
+  <span class="c"># Step 2: Install same Terraform version as plan stage.
+  # Version mismatch between plan and apply = plan file incompatibility.</span>
+  - <span class="y">task</span>: TerraformInstaller@1
+    <span class="y">inputs</span>:
+      <span class="y">terraformVersion</span>: <span class="s">'1.7.0'</span>   <span class="c"># Must match the plan stage version</span>
+    <span class="y">displayName</span>: <span class="s">'Install Terraform 1.7.0'</span>
+
+  <span class="c"># Step 3: Re-init to reconnect to state backend.
+  # Fresh pipeline agent — .terraform/ directory is empty again.</span>
+  - <span class="y">template</span>: terraform-init.yml
+    <span class="y">parameters</span>:
+      <span class="y">environment</span>: <span class="s">'${{ parameters.environment }}'</span>
+      <span class="y">workingDir</span>: <span class="s">'${{ parameters.workingDir }}'</span>
+
+  <span class="c"># Step 4: terraform apply with the saved plan file.
+  # No -auto-approve flag needed when supplying a plan file.
+  # The plan file IS the instruction set — it's deterministic.
+  # Terraform does NOT re-run plan. It executes the saved plan directly.</span>
+  - <span class="y">task</span>: TerraformTaskV4@4
+    <span class="y">displayName</span>: <span class="s">'terraform apply — execute approved plan'</span>
+    <span class="y">inputs</span>:
+      <span class="y">provider</span>: azurerm
+      <span class="y">command</span>: apply
+      <span class="y">workingDirectory</span>: <span class="s">'${{ parameters.workingDir }}'</span>
+      <span class="y">environmentServiceNameAzureRM</span>: <span class="s">'SC-Azure-Terraform'</span>
+      <span class="c"># Pass the downloaded plan file — NOT a fresh plan</span>
+      <span class="y">commandOptions</span>: <span class="s">'$(Pipeline.Workspace)/plan/${{ parameters.environment }}.tfplan'</span>
+    <span class="y">env</span>:
+      ARM_CLIENT_ID:       <span class="s">'$(ARM_CLIENT_ID)'</span>
+      ARM_CLIENT_SECRET:   <span class="s">'$(ARM_CLIENT_SECRET)'</span>
+      ARM_SUBSCRIPTION_ID: <span class="s">'$(ARM_SUBSCRIPTION_ID)'</span>
+      ARM_TENANT_ID:       <span class="s">'$(ARM_TENANT_ID)'</span>
+      ARM_ACCESS_KEY:      <span class="s">'$(ARM_ACCESS_KEY)'</span>
+
+  <span class="c"># Step 5: On failure, show the state to help diagnose what succeeded
+  # and what failed. This is optional but invaluable for debugging.</span>
+  - <span class="y">script</span>: |
+      echo "=== Resources in state after apply ==="
+      terraform state list || true
+    <span class="y">displayName</span>: <span class="s">'show state after apply (for debugging)'</span>
+    <span class="y">workingDirectory</span>: <span class="s">'${{ parameters.workingDir }}'</span>
+    <span class="y">condition</span>: always()   <span class="c"># Run even if apply failed</span>
+    <span class="y">env</span>:
+      ARM_ACCESS_KEY: <span class="s">'$(ARM_ACCESS_KEY)'</span></pre></div>
+  </div>
+
+  <h3 class="sh">What Happens if Apply Fails Halfway Through?</h3>
+  <div class="callout warn">
+    <span class="callout-icon">⚠️</span>
+    <div><strong>Terraform is not transactional.</strong> If apply fails at resource 23 of 50, resources 1–22 are already created and recorded in state. Resources 23–50 are not. Fix the root cause, run plan again, and apply. Terraform's idempotency means resources 1–22 will show "no changes" and only 23–50 will be retried.</div>
+  </div>
+
+  <div class="sub-steps">
+    <div class="sub-step"><div class="sub-num">1</div><div><div class="sub-title">Check the pipeline log for the exact error</div><div class="sub-desc">Azure provider errors include the HTTP status code and ARM error code. Common: <code>QuotaExceeded</code> (request more quota), <code>Conflict</code> (resource already exists outside state), <code>InvalidParameter</code> (bad value in a variable).</div></div></div>
+    <div class="sub-step"><div class="sub-num">2</div><div><div class="sub-title">Check state with terraform state list</div><div class="sub-desc">This shows exactly which resources Terraform successfully created before the failure. Use <code>terraform state show azurerm_resource_group.main</code> to inspect a specific resource.</div></div></div>
+    <div class="sub-step"><div class="sub-num">3</div><div><div class="sub-title">If state is locked, force-unlock</div><div class="sub-desc">If the pipeline agent was killed mid-apply, the blob lease may persist. Run <code>terraform force-unlock LOCK_ID</code> where the LOCK_ID appears in the error message. The pipeline must not be running before you unlock.</div></div></div>
+  </div>
+</div>
+
+<!-- ══ S13: OUTPUT ══ -->
+<div class="section" id="s13">
+  <div class="eyebrow">Section 13 · Pipeline Stage 6</div>
+  <h1 class="section-title">Stage 6: Outputs</h1>
+  <p class="section-lead">After a successful apply, Terraform outputs capture key resource attributes — hostnames, IDs, connection strings. These are published as pipeline variables for downstream pipelines (app deployments, integration tests).</p>
+
+  <div class="code-wrap">
+    <div class="code-top">
+      <span class="code-file">📄 environments/dev/outputs.tf</span>
+      <span class="code-lang">HCL</span>
+    </div>
+    <div class="code-pre"><pre><span class="c"># ── APP SERVICE OUTPUTS ────────────────────────────────────────</span>
+<span class="k">output</span> <span class="n">"app_hostnames"</span> {
+  description = <span class="s">"Map of app name → default hostname for all 5 Web Apps"</span>
+  value = {
+    <span class="k">for</span> k, v <span class="k">in</span> <span class="v">azurerm_linux_web_app.apps</span> : k => v.default_hostname
+  }
+  <span class="c"># Example output:
+  # {
+  #   "app-myco-dev-eus-1" = "app-myco-dev-eus-1.azurewebsites.net"
+  #   "app-myco-dev-eus-2" = "app-myco-dev-eus-2.azurewebsites.net"
+  #   ... etc.
+  # }</span>
+}
+
+<span class="k">output</span> <span class="n">"app_managed_identity_ids"</span> {
+  description = <span class="s">"Principal IDs of Managed Identities for RBAC assignment"</span>
+  value = {
+    <span class="k">for</span> k, v <span class="k">in</span> <span class="v">azurerm_linux_web_app.apps</span> :
+    k => v.identity[0].principal_id
+  }
+}
+
+<span class="c"># ── VM OUTPUTS ─────────────────────────────────────────────────</span>
+<span class="k">output</span> <span class="n">"vm_private_ips"</span> {
+  description = <span class="s">"Map of VM name → private IP address"</span>
+  value = {
+    <span class="k">for</span> k, v <span class="k">in</span> <span class="v">azurerm_network_interface.vm_nics</span> :
+    k => v.private_ip_address
+  }
+}
+
+<span class="c"># ── STORAGE OUTPUTS ────────────────────────────────────────────</span>
+<span class="k">output</span> <span class="n">"storage_account_ids"</span> {
+  description = <span class="s">"Map of storage account name → resource ID"</span>
+  value = {
+    <span class="k">for</span> k, v <span class="k">in</span> <span class="v">azurerm_storage_account.sa</span> : k => v.id
+  }
+}
+
+<span class="c"># ── SQL OUTPUTS ────────────────────────────────────────────────</span>
+<span class="k">output</span> <span class="n">"sql_server_fqdn"</span> {
+  description = <span class="s">"SQL Server fully qualified domain name for connection strings"</span>
+  value       = <span class="v">azurerm_mssql_server.sql.fully_qualified_domain_name</span>
+}
+
+<span class="c"># ── APIM OUTPUTS ───────────────────────────────────────────────</span>
+<span class="k">output</span> <span class="n">"apim_gateway_url"</span> {
+  description = <span class="s">"APIM gateway URL for API consumers"</span>
+  value       = <span class="v">azurerm_api_management.apim.gateway_url</span>
+}
+
+<span class="c"># ── KEY VAULT OUTPUT ───────────────────────────────────────────</span>
+<span class="k">output</span> <span class="n">"key_vault_uri"</span> {
+  description = <span class="s">"Key Vault URI for applications to reference secrets"</span>
+  value       = <span class="v">azurerm_key_vault.main.vault_uri</span>
+}
+
+<span class="c"># ── RESOURCE GROUP OUTPUT ──────────────────────────────────────</span>
+<span class="k">output</span> <span class="n">"resource_group_name"</span> {
+  description = <span class="s">"Resource group name — used by app deployment pipelines"</span>
+  value       = <span class="v">azurerm_resource_group.main.name</span>   <span class="c"># rg-myco-dev-eus</span>
+}</pre></div>
+  </div>
+
+  <div class="code-wrap">
+    <div class="code-top">
+      <span class="code-file">📄 Pipeline: publish outputs as ADO pipeline variables</span>
+      <span class="code-lang">YAML</span>
+    </div>
+    <div class="code-pre"><pre><span class="k">- script</span>: |
+    <span class="c"># Get a specific output value and set as pipeline variable
+    # Other pipelines (app deploys) can reference this as $(TF_OUT_SQL_FQDN)</span>
+    SQL_FQDN=$(terraform output -raw sql_server_fqdn)
+    echo "##vso[task.setvariable variable=TF_OUT_SQL_FQDN;isOutput=true]$SQL_FQDN"
+
+    APP_URL=$(terraform output -json app_hostnames | jq -r '."app-myco-dev-eus-1"')
+    echo "##vso[task.setvariable variable=TF_OUT_APP1_URL;isOutput=true]$APP_URL"
+
+    RG=$(terraform output -raw resource_group_name)
+    echo "##vso[task.setvariable variable=TF_OUT_RG_NAME;isOutput=true]$RG"
+  displayName: <span class="s">'publish Terraform outputs as pipeline variables'</span>
+  name: TfOutputs    <span class="c"># Name used to reference: $(TfOutputs.TF_OUT_SQL_FQDN)</span>
+  workingDirectory: <span class="s">'${{ parameters.workingDir }}'</span>
+  env:
+    ARM_ACCESS_KEY: <span class="s">'$(ARM_ACCESS_KEY)'</span></pre></div>
+  </div>
+</div>
+
+<!-- ══ S14: MULTI-ENV ══ -->
+<div class="section" id="s14">
+  <div class="eyebrow">Section 14 · Advanced</div>
+  <h1 class="section-title">Multi-Environment Promotion</h1>
+  <p class="section-lead">The same pipeline promotes code through dev → test → prod. Each environment is a separate stage that <span class="ic">dependsOn</span> the previous one. A failure in dev blocks test. A failure in test blocks prod.</p>
+
+  <div class="code-wrap">
+    <div class="code-top">
+      <span class="code-file">📄 pipelines/azure-pipelines.yml — complete orchestrator</span>
+      <span class="code-lang">YAML</span>
+    </div>
+    <div class="code-pre"><pre><span class="c"># ── TRIGGERS ──────────────────────────────────────────────────</span>
+<span class="y">trigger</span>:
+  <span class="y">branches</span>:
+    <span class="y">include</span>: [main]
+  <span class="y">paths</span>:
+    <span class="y">include</span>:
+      - environments/**
+      - modules/**
+
+<span class="y">pr</span>:
+  <span class="y">branches</span>:
+    <span class="y">include</span>: [main]
+
+<span class="c"># ── GLOBAL VARIABLE GROUPS ─────────────────────────────────────</span>
+<span class="y">variables</span>:
+  - <span class="y">group</span>: vg-service-principal    <span class="c"># ARM_CLIENT_ID, ARM_CLIENT_SECRET, etc.</span>
+  - <span class="y">group</span>: vg-state-storage        <span class="c"># TF_STATE_SA_NAME, ARM_ACCESS_KEY</span>
+  - <span class="y">name</span>: TF_PREFIX
+    <span class="y">value</span>: <span class="s">'myco'</span>                  <span class="c"># The single prefix for all resource names</span>
+
+<span class="y">stages</span>:
+
+  <span class="c"># ── STAGE 1: VALIDATE (all PRs + pushes) ──────────────────────</span>
+  - <span class="y">stage</span>: Validate
+    <span class="y">displayName</span>: <span class="s">'Validate + Security Scan'</span>
+    <span class="y">jobs</span>:
+      - <span class="y">job</span>: ValidateJob
+        <span class="y">pool</span>:
+          <span class="y">vmImage</span>: ubuntu-latest
+        <span class="y">steps</span>:
+          - <span class="y">template</span>: templates/terraform-validate.yml
+
+  <span class="c"># ── STAGE 2: PLAN DEV ─────────────────────────────────────────</span>
+  - <span class="y">stage</span>: PlanDev
+    <span class="y">displayName</span>: <span class="s">'Plan — DEV'</span>
+    <span class="y">dependsOn</span>: Validate
+    <span class="y">condition</span>: succeeded()
+    <span class="y">variables</span>:
+      - <span class="y">group</span>: vg-dev-tfvars         <span class="c"># TF_VAR_vm_size=Standard_B2s, etc.</span>
+    <span class="y">jobs</span>:
+      - <span class="y">job</span>: PlanDevJob
+        <span class="y">pool</span>:
+          <span class="y">vmImage</span>: ubuntu-latest
+        <span class="y">steps</span>:
+          - <span class="y">template</span>: templates/terraform-plan.yml
+            <span class="y">parameters</span>:
+              <span class="y">environment</span>: dev
+              <span class="y">workingDir</span>: <span class="s">'$(System.DefaultWorkingDirectory)/environments/dev'</span>
+
+  <span class="c"># ── STAGE 3: APPLY DEV (auto, no approval needed) ─────────────</span>
+  - <span class="y">stage</span>: ApplyDev
+    <span class="y">displayName</span>: <span class="s">'Apply — DEV (auto)'</span>
+    <span class="y">dependsOn</span>: PlanDev
+    <span class="c"># Only runs on main branch — not on PRs</span>
+    <span class="y">condition</span>: <span class="s">"and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))"</span>
+    <span class="y">variables</span>:
+      - <span class="y">group</span>: vg-dev-tfvars
+    <span class="y">jobs</span>:
+      - <span class="y">deployment</span>: ApplyDevJob
+        <span class="y">environment</span>: dev           <span class="c"># ADO env — no approval configured here</span>
+        <span class="y">pool</span>:
+          <span class="y">vmImage</span>: ubuntu-latest
+        <span class="y">strategy</span>:
+          <span class="y">runOnce</span>:
+            <span class="y">deploy</span>:
+              <span class="y">steps</span>:
+                - <span class="y">template</span>: templates/terraform-apply.yml
+                  <span class="y">parameters</span>:
+                    <span class="y">environment</span>: dev
+                    <span class="y">workingDir</span>: <span class="s">'$(System.DefaultWorkingDirectory)/environments/dev'</span>
+
+  <span class="c"># ── STAGE 4: PLAN TEST (only after dev applied successfully) ───</span>
+  - <span class="y">stage</span>: PlanTest
+    <span class="y">displayName</span>: <span class="s">'Plan — TEST'</span>
+    <span class="y">dependsOn</span>: ApplyDev
+    <span class="y">condition</span>: succeeded()
+    <span class="y">variables</span>:
+      - <span class="y">group</span>: vg-test-tfvars        <span class="c"># TF_VAR_vm_size=Standard_D2s_v3, etc.</span>
+    <span class="y">jobs</span>:
+      - <span class="y">job</span>: PlanTestJob
+        <span class="y">pool</span>:
+          <span class="y">vmImage</span>: ubuntu-latest
+        <span class="y">steps</span>:
+          - <span class="y">template</span>: templates/terraform-plan.yml
+            <span class="y">parameters</span>:
+              <span class="y">environment</span>: test
+              <span class="y">workingDir</span>: <span class="s">'$(System.DefaultWorkingDirectory)/environments/test'</span>
+
+  <span class="c"># ── STAGE 5: APPLY TEST (requires 1 approval) ─────────────────</span>
+  - <span class="y">stage</span>: ApplyTest
+    <span class="y">displayName</span>: <span class="s">'Apply — TEST (1 approval)'</span>
+    <span class="y">dependsOn</span>: PlanTest
+    <span class="y">condition</span>: succeeded()
+    <span class="y">variables</span>:
+      - <span class="y">group</span>: vg-test-tfvars
+    <span class="y">jobs</span>:
+      - <span class="y">deployment</span>: ApplyTestJob
+        <span class="y">environment</span>: test          <span class="c"># ADO env — 1 approver configured in ADO UI</span>
+        <span class="y">pool</span>:
+          <span class="y">vmImage</span>: ubuntu-latest
+        <span class="y">strategy</span>:
+          <span class="y">runOnce</span>:
+            <span class="y">deploy</span>:
+              <span class="y">steps</span>:
+                - <span class="y">template</span>: templates/terraform-apply.yml
+                  <span class="y">parameters</span>:
+                    <span class="y">environment</span>: test
+                    <span class="y">workingDir</span>: <span class="s">'$(System.DefaultWorkingDirectory)/environments/test'</span>
+
+  <span class="c"># ── STAGE 6 + 7: PLAN + APPLY PROD (2 approvals) ─────────────</span>
+  - <span class="y">stage</span>: PlanProd
+    <span class="y">displayName</span>: <span class="s">'Plan — PROD'</span>
+    <span class="y">dependsOn</span>: ApplyTest
+    <span class="y">condition</span>: succeeded()
+    <span class="y">variables</span>:
+      - <span class="y">group</span>: vg-prod-tfvars         <span class="c"># TF_VAR_vm_size=Standard_D4s_v3, etc.</span>
+      - <span class="y">group</span>: vg-prod-keyvault       <span class="c"># sql_admin_password from KV</span>
+    <span class="y">jobs</span>:
+      - <span class="y">job</span>: PlanProdJob
+        <span class="y">pool</span>:
+          <span class="y">vmImage</span>: ubuntu-latest
+        <span class="y">steps</span>:
+          - <span class="y">template</span>: templates/terraform-plan.yml
+            <span class="y">parameters</span>:
+              <span class="y">environment</span>: prod
+              <span class="y">workingDir</span>: <span class="s">'$(System.DefaultWorkingDirectory)/environments/prod'</span>
+
+  - <span class="y">stage</span>: ApplyProd
+    <span class="y">displayName</span>: <span class="s">'Apply — PROD (2 approvals)'</span>
+    <span class="y">dependsOn</span>: PlanProd
+    <span class="y">condition</span>: succeeded()
+    <span class="y">variables</span>:
+      - <span class="y">group</span>: vg-prod-tfvars
+      - <span class="y">group</span>: vg-prod-keyvault
+    <span class="y">jobs</span>:
+      - <span class="y">deployment</span>: ApplyProdJob
+        <span class="y">environment</span>: prod          <span class="c"># ADO env — 2 approvers required</span>
+        <span class="y">pool</span>:
+          <span class="y">vmImage</span>: ubuntu-latest
+        <span class="y">strategy</span>:
+          <span class="y">runOnce</span>:
+            <span class="y">deploy</span>:
+              <span class="y">steps</span>:
+                - <span class="y">template</span>: templates/terraform-apply.yml
+                  <span class="y">parameters</span>:
+                    <span class="y">environment</span>: prod
+                    <span class="y">workingDir</span>: <span class="s">'$(System.DefaultWorkingDirectory)/environments/prod'</span></pre></div>
+  </div>
+</div>
+
+<!-- ══ S15: FULL YAML ══ -->
+<div class="section" id="s15">
+  <div class="eyebrow">Section 15 · Reference</div>
+  <h1 class="section-title">Complete Variable Reference</h1>
+  <p class="section-lead">Every variable used across the pipeline — where it comes from, what it controls, and which stage uses it.</p>
+
+  <h3 class="sh">Pipeline → Terraform Variable Mapping</h3>
+  <table class="tbl">
+    <tr><th>ADO Variable</th><th>Maps To</th><th>Example Value</th><th>Effect</th></tr>
+    <tr><td><code>TF_VAR_prefix</code></td><td><code>var.prefix</code></td><td>myco</td><td>Base of every resource name</td></tr>
+    <tr><td><code>TF_VAR_environment</code></td><td><code>var.environment</code></td><td>dev / test / prod</td><td>Triggers SKU, backup, security changes</td></tr>
+    <tr><td><code>TF_VAR_location</code></td><td><code>var.location</code></td><td>eastus</td><td>Azure region for all resources</td></tr>
+    <tr><td><code>TF_VAR_app_service_sku</code></td><td><code>var.app_service_sku</code></td><td>B1 / S1 / P1v3</td><td>App Service Plan tier</td></tr>
+    <tr><td><code>TF_VAR_vm_size</code></td><td><code>var.vm_size</code></td><td>Standard_B2s</td><td>VM instance size</td></tr>
+    <tr><td><code>TF_VAR_storage_replication</code></td><td><code>var.storage_replication</code></td><td>LRS / GRS</td><td>Storage redundancy level</td></tr>
+    <tr><td><code>TF_VAR_apim_sku</code></td><td><code>var.apim_sku</code></td><td>Developer_1</td><td>APIM tier and capacity</td></tr>
+    <tr><td><code>TF_VAR_sql_sku</code></td><td><code>var.sql_sku</code></td><td>S0 / S1 / P1</td><td>SQL database performance tier</td></tr>
+    <tr><td><code>TF_VAR_sql_admin_password</code></td><td><code>var.sql_admin_password</code></td><td>(from KV)</td><td>SQL Server admin password</td></tr>
+    <tr><td><code>TF_VAR_ssh_public_key</code></td><td><code>var.ssh_public_key</code></td><td>(from KV)</td><td>SSH key for VM access</td></tr>
+  </table>
+
+  <h3 class="sh">Azure Resource Manager Variables (provider auth)</h3>
+  <table class="tbl">
+    <tr><th>Variable</th><th>Source</th><th>Auto-read by</th></tr>
+    <tr><td><code>ARM_CLIENT_ID</code></td><td>vg-service-principal</td><td>azurerm provider</td></tr>
+    <tr><td><code>ARM_CLIENT_SECRET</code></td><td>vg-service-principal (secret)</td><td>azurerm provider</td></tr>
+    <tr><td><code>ARM_SUBSCRIPTION_ID</code></td><td>vg-service-principal</td><td>azurerm provider</td></tr>
+    <tr><td><code>ARM_TENANT_ID</code></td><td>vg-service-principal</td><td>azurerm provider</td></tr>
+    <tr><td><code>ARM_ACCESS_KEY</code></td><td>vg-state-storage (secret)</td><td>azurerm backend</td></tr>
+  </table>
+
+  <h3 class="sh">Special ADO Pipeline Variables (built-in)</h3>
+  <table class="tbl">
+    <tr><th>Variable</th><th>Value</th><th>Used For</th></tr>
+    <tr><td><code>System.DefaultWorkingDirectory</code></td><td>Repo root on agent</td><td>workingDirectory paths</td></tr>
+    <tr><td><code>Pipeline.Workspace</code></td><td>Agent artifact workspace</td><td>Plan file save/load path</td></tr>
+    <tr><td><code>Build.SourceBranch</code></td><td>refs/heads/main</td><td>Condition: only apply on main branch</td></tr>
+    <tr><td><code>Build.BuildId</code></td><td>Unique build number</td><td>Artifact disambiguation</td></tr>
+  </table>
+</div>
+
+<!-- ══ S16: TROUBLESHOOTING ══ -->
+<div class="section" id="s16">
+  <div class="eyebrow">Section 16 · Reference</div>
+  <h1 class="section-title">Troubleshooting Common Failures</h1>
+  <p class="section-lead">Every pipeline failure has a root cause. These are the most common ones with their exact symptoms and fixes.</p>
+
+  <h3 class="sh">The Most Common Failures and Fixes</h3>
+
+  <div class="sub-steps">
+    <div class="sub-step">
+      <div class="sub-num">🔴</div>
+      <div>
+        <div class="sub-title">Error: state already locked</div>
+        <div class="sub-desc">
+          <strong>Cause:</strong> A pipeline run was cancelled or killed while holding the state lock. The blob lease is still held.<br>
+          <strong>Fix:</strong> Get the lock ID from the error message. Run <code>terraform force-unlock LOCK_ID</code> from the working directory with <code>ARM_ACCESS_KEY</code> set. Ensure no other pipeline is running first.
+        </div>
+      </div>
+    </div>
+    <div class="sub-step">
+      <div class="sub-num">🔴</div>
+      <div>
+        <div class="sub-title">Error: No such host / authentication failed</div>
+        <div class="sub-desc">
+          <strong>Cause:</strong> <code>ARM_CLIENT_SECRET</code> is expired or <code>ARM_CLIENT_ID</code> is wrong. The SP credentials in the variable group are stale.<br>
+          <strong>Fix:</strong> Check the SP in Azure AD — verify it exists and the secret hasn't expired. Generate a new secret and update the variable group.
+        </div>
+      </div>
+    </div>
+    <div class="sub-step">
+      <div class="sub-num">🔴</div>
+      <div>
+        <div class="sub-title">Error: resource already exists / Conflict 409</div>
+        <div class="sub-desc">
+          <strong>Cause:</strong> A resource exists in Azure but not in Terraform state — it was created manually or by another process.<br>
+          <strong>Fix:</strong> Import the resource into state: <code>terraform import azurerm_resource_group.main /subscriptions/{sub}/resourceGroups/rg-myco-dev-eus</code>. After import, Terraform knows about it and can manage it.
+        </div>
+      </div>
+    </div>
+    <div class="sub-step">
+      <div class="sub-num">🔴</div>
+      <div>
+        <div class="sub-title">Error: plan file created by different Terraform version</div>
+        <div class="sub-desc">
+          <strong>Cause:</strong> Plan stage used Terraform 1.7.0, apply stage used 1.6.5 (or vice versa).<br>
+          <strong>Fix:</strong> Pin the same version in <code>TerraformInstaller@1</code> in both templates. Never use "latest" — always pin an exact version.
+        </div>
+      </div>
+    </div>
+    <div class="sub-step">
+      <div class="sub-num">🔴</div>
+      <div>
+        <div class="sub-title">Error: var.ssh_public_key is sensitive — use -var or TF_VAR_</div>
+        <div class="sub-desc">
+          <strong>Cause:</strong> A <code>sensitive = true</code> variable wasn't passed to the pipeline.<br>
+          <strong>Fix:</strong> Add <code>TF_VAR_ssh_public_key: '$(TF_VAR_ssh_public_key)'</code> to the <code>env:</code> block of the plan and apply tasks. Verify the variable exists in the variable group and is linked to Key Vault.
+        </div>
+      </div>
+    </div>
+    <div class="sub-step">
+      <div class="sub-num">🟡</div>
+      <div>
+        <div class="sub-title">APIM provisioning timeout (40+ minutes)</div>
+        <div class="sub-desc">
+          <strong>Cause:</strong> APIM Standard/Premium SKU provisioning is slow by design — Azure is setting up internal infrastructure.<br>
+          <strong>Fix:</strong> Set the pipeline job timeout to 90 minutes: <code>timeoutInMinutes: 90</code> on the apply job. This is normal — not a bug.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <h3 class="sh">Quick Reference Commands</h3>
+  <div class="code-wrap">
+    <div class="code-top"><span class="code-file">Diagnostic commands</span><span class="code-lang">BASH</span></div>
+    <div class="code-pre"><pre><span class="c"># Check what's in state</span>
+terraform state list
+
+<span class="c"># Inspect a specific resource in state</span>
+terraform state show azurerm_linux_web_app.apps[\"app-myco-dev-eus-1\"]
+
+<span class="c"># Remove a resource from state (without deleting from Azure)</span>
+terraform state rm azurerm_linux_web_app.apps[\"app-myco-dev-eus-1\"]
+
+<span class="c"># Force-unlock stuck state</span>
+terraform force-unlock LOCK_ID_FROM_ERROR
+
+<span class="c"># Import a manually-created resource into state</span>
+terraform import azurerm_resource_group.main \
+  /subscriptions/SUBSCRIPTION_ID/resourceGroups/rg-myco-dev-eus
+
+<span class="c"># Refresh state from actual Azure (detect drift)</span>
+terraform refresh
+
+<span class="c"># Target a specific resource only</span>
+terraform apply -target=azurerm_linux_web_app.apps[\"app-myco-dev-eus-1\"]
+
+<span class="c"># Show the human-readable version of a saved plan</span>
+terraform show -no-color dev.tfplan</pre></div>
+  </div>
+</div>
+
+</main>
+</div>
+
+<script>
+function show(id) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.sb-link').forEach(l => l.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  event.currentTarget.classList.add('active');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+window.addEventListener('scroll', () => {
+  const p = (window.scrollY / (document.body.scrollHeight - window.innerHeight)) * 100;
+  document.getElementById('prog').style.width = p + '%';
+});
+</script>
+</body>
+</html>
